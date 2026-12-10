@@ -1,25 +1,26 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.loteria_control;
 
+import com.mycompany.loteria_comun.enums.EstadoPartida;
 import com.mycompany.loteria_dominio.IObserverDominio;
 import com.mycompany.loteria_fuentes.FuenteConocimiento;
 import com.mycompany.loteria_fuentes.IFuenteNotificable;
-import dtos.DominioDTO;
+import dtos.EstadoActualizadoDTO;
+import dtos.IMensajeRed;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
+ * Controlador reactivo del Blackboard: observa eventos globales {@link IMensajeRed}
+ * emitidos por el dominio, evalúa fuentes activables y coordina las salidas
+ * hacia las fuentes notificables.
  *
  * @author Dayanara Peralta G
  */
-public class Control implements IObserverDominio{
-    
-    private List<FuenteConocimiento> fuentesConocimiento;
-    private List<IFuenteNotificable> notificables;
-    private DominioDTO dominioActual;
+public class Control implements IObserverDominio {
+
+    private final List<FuenteConocimiento> fuentesConocimiento;
+    private final List<IFuenteNotificable> notificables;
+    private IMensajeRed ultimoEvento;
 
     public Control() {
         this.fuentesConocimiento = new CopyOnWriteArrayList<>();
@@ -37,34 +38,37 @@ public class Control implements IObserverDominio{
         }
         return (lista instanceof CopyOnWriteArrayList<T>) ? lista : new CopyOnWriteArrayList<>(lista);
     }
-    
+
     @Override
-    public void alCambiarEstado(DominioDTO dominio) {
-        this.dominioActual = dominio;
-        for(IFuenteNotificable notificable : notificables){
-            notificable.notificarCambio(dominio);
+    public void alCambiarEstado(IMensajeRed evento) {
+        this.ultimoEvento = evento;
+        for (IFuenteNotificable notificable : notificables) {
+            notificable.notificarCambio(evento);
         }
-        if(evaluarBlackboard()){
-            for(FuenteConocimiento fuente : fuentesConocimiento){
-                fuente.detener();
+        evaluarFuentes();
+    }
+
+    public void suscribirFuente(FuenteConocimiento fc) {
+        if (fc != null && !fuentesConocimiento.contains(fc)) {
+            fuentesConocimiento.add(fc);
+        }
+    }
+
+    public void suscribirNotificable(IFuenteNotificable fn) {
+        if (fn != null && !notificables.contains(fn)) {
+            notificables.add(fn);
+        }
+    }
+
+    private void evaluarFuentes() {
+        if (ultimoEvento instanceof EstadoActualizadoDTO estado && estado.getDominio() != null) {
+            boolean finalizada = estado.getDominio().isPartidaTerminada()
+                    || estado.getDominio().getEstado() == EstadoPartida.FINALIZADA;
+            if (finalizada) {
+                for (FuenteConocimiento fuente : fuentesConocimiento) {
+                    fuente.detener();
+                }
             }
         }
     }
-
-    public void suscribirFuente(FuenteConocimiento f) {
-        if (f != null && !fuentesConocimiento.contains(f)) {
-            fuentesConocimiento.add(f);
-        }
-    }
-
-    public void suscribirNotificable(IFuenteNotificable n) {
-        if (n != null && !notificables.contains(n)) {
-            notificables.add(n);
-        }
-    }
-    
-    private boolean evaluarBlackboard(){
-        return dominioActual != null && dominioActual.isPartidaTerminada();
-    }
-    
 }

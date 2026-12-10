@@ -1,16 +1,17 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package com.mycompany.loteria_interceptorared;
 
 /**
+ * Contrato de una fuente entregable asociada a un cliente o jugador conectado.
  *
  * @author maria
  */
 public interface IFuenteEntregable {
-    
-    public void notificarLlegada(byte[] mensaje);
-    
-    public Long getIdJugador();
+
+    void notificarLlegada(byte[] mensaje);
+
+    Long getIdJugador();
+
+    default String getIdCliente() {
+        return null;
+    }
 }

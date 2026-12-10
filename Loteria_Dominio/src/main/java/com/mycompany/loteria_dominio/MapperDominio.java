@@ -5,6 +5,7 @@ import dtos.AccionDTO;
 import dtos.CartaDTO;
 import dtos.CasillaDTO;
 import dtos.DetalleJugadorDTO;
+import dtos.DificultadDTO;
 import dtos.DominioDTO;
 import dtos.JugadorDTO;
 import dtos.PartidaDTO;
@@ -63,14 +64,24 @@ public class MapperDominio {
         return new AccionDTO(a.getNombre(), a.getPuntaje(), a.isRealized());
     }
 
-    public static PartidaDTO aPartidaDTO(Partida p) {
-        if (p == null) return null;
-        List<JugadorDTO> jugadoresDTO = new ArrayList<>();
-        if (p.getJugadores() != null) {
-            for (Jugador j : p.getJugadores()) {
-                jugadoresDTO.add(aJugadorDTO(j));
+    public static DificultadDTO aDificultadDTO(Dificultad d) {
+        if (d == null) return null;
+        return new DificultadDTO(d.getNombre(), d.getVelocidad());
+    }
+
+    private static List<JugadorDTO> mapearJugadores(List<Jugador> origen) {
+        List<JugadorDTO> resultado = new ArrayList<>();
+        if (origen != null) {
+            for (Jugador j : origen) {
+                resultado.add(aJugadorDTO(j));
             }
         }
+        return resultado;
+    }
+
+    public static PartidaDTO aPartidaDTO(Partida p) {
+        if (p == null) return null;
+        List<JugadorDTO> jugadoresDTO = mapearJugadores(p.getJugadores());
 
         List<AccionDTO> accionesDTO = new ArrayList<>();
         if (p.getAcciones() != null) {
@@ -80,7 +91,13 @@ public class MapperDominio {
         }
 
         JugadorDTO ganadorDTO = aJugadorDTO(p.getGanador());
-        return new PartidaDTO(accionesDTO, jugadoresDTO, ganadorDTO);
+        PartidaDTO dto = new PartidaDTO(accionesDTO, jugadoresDTO, ganadorDTO);
+        dto.setAnfitrion(aJugadorDTO(p.getAnfitrion()));
+        dto.setDificultad(aDificultadDTO(p.getDificultad()));
+        dto.setMaxJugadores(p.getMaxJugadores());
+        dto.setJugadoresRegistrados(mapearJugadores(p.getJugadoresRegistrados()));
+        dto.setSolicitudesPendientes(mapearJugadores(p.getSolicitudesPendientes()));
+        return dto;
     }
 
     public static DominioDTO aDominioDTO(Partida p, Tarjeta tarjetaActual, String error, boolean terminada) {
@@ -89,7 +106,7 @@ public class MapperDominio {
         JugadorDTO ganadorDTO = p != null ? aJugadorDTO(p.getGanador()) : null;
         EstadoPartida estado = p != null && p.getEstado() != null
                 ? p.getEstado()
-                : (terminada ? EstadoPartida.TERMINADA : EstadoPartida.EN_CURSO);
+                : (terminada ? EstadoPartida.FINALIZADA : EstadoPartida.EN_CURSO);
         return new DominioDTO(ganadorDTO, partidaDTO, tarjetaDTO, error, terminada, estado);
     }
 }

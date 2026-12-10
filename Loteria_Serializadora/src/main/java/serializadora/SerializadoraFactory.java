@@ -1,21 +1,30 @@
 package serializadora;
 
 /**
- * Fábrica pública para obtener instancias de {@link ISerializadora} ocultando la implementación.
+ * Fábrica simple que oculta la implementación concreta de {@link ISerializadora}.
+ *
+ * @author maria
  */
-public final class SerializadoraFactory {
+public class SerializadoraFactory {
 
-    private SerializadoraFactory() {
+    /**
+     * Crea una instancia de {@link ISerializadora} (método definido en el diagrama de diseño).
+     */
+    public static ISerializadora crear() {
+        return new Serializadora();
     }
 
     /**
-     * Crea una nueva instancia de {@link ISerializadora}.
+     * Alias compatible para obtener la serializadora.
      */
     public static ISerializadora crearSerializadora() {
-        return new Serializadora();
+        return crear();
     }
-    
-    public static IDeserializadoraParcial crearDeserializadoraParcial(){
+
+    /**
+     * Crea una instancia de deserializadora parcial para enrutamiento de paquetes.
+     */
+    public static IDeserializadoraParcial crearDeserializadoraParcial() {
         return new Serializadora();
     }
 }

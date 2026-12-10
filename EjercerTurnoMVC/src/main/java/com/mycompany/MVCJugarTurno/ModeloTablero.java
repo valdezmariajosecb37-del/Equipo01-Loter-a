@@ -160,7 +160,7 @@ public class ModeloTablero implements IModeloTablero {
             this.error = "";
         }
         this.partidaTerminada = dominioDTO.isPartidaTerminada()
-                || dominioDTO.getEstado() == EstadoPartida.TERMINADA;
+                || dominioDTO.getEstado() == EstadoPartida.FINALIZADA;
 
         if (dominioDTO.getGanador() != null) {
             this.nombreGanador = dominioDTO.getGanador().getNombre();
@@ -235,12 +235,7 @@ public class ModeloTablero implements IModeloTablero {
     }
 
     private String formatearNombreAccion(com.mycompany.loteria_comun.enums.NombreAccion accion) {
-        return switch (accion) {
-            case LLENA -> "Llena";
-            case CENTRO -> "Centro";
-            case LINEA -> "Chorro";
-            case CUATRO_ESQUINAS -> "Cuatro Esquinas";
-        };
+        return accion != null ? accion.getEtiqueta() : "";
     }
 
     public void gritarTarjeta() {

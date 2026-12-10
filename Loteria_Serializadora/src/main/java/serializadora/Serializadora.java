@@ -2,117 +2,99 @@ package serializadora;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-import com.mycompany.loteria_comun.enums.TipoMensaje;
-import dtos.CartaSeleccionadaDTO;
-import dtos.EstadoActualizadoDTO;
+import dtos.ConfigurarPartidaDTO;
+import dtos.IMensajeRed;
 import dtos.JugadorDTO;
-import dtos.JugadorRegistradoDTO;
 import dtos.MarcarCasillaDTO;
-import dtos.MensajeDTO;
-import dtos.PartidaArrancadaDTO;
 import dtos.ReclamarAccionDTO;
 import dtos.RegistrarJugadorDTO;
 import dtos.SeleccionarCartaDTO;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 /**
- * Implementación JSON (UTF-8) de {@link ISerializadora} usando Gson con deserialización polimórfica de eventos.
+ * Implementación JSON (UTF-8) de {@link ISerializadora} usando Gson y {@link MensajeRedTypeAdapter}
+ * para serializar polimórficamente los contratos ligeros {@link IMensajeRed}.
  */
 class Serializadora implements ISerializadora, IDeserializadoraParcial {
 
-    private static final String CAMPO_TIPO_EVENTO = "tipoEvento";
+    private final MensajeRedTypeAdapter typeAdapter;
+    private final Gson gson;
 
-    private static final Map<TipoMensaje, Class<? extends MensajeDTO>> CLASES_POR_TIPO = Map.of(
-            TipoMensaje.REGISTRAR_JUGADOR, RegistrarJugadorDTO.class,
-            TipoMensaje.MARCAR_CASILLA, MarcarCasillaDTO.class,
-            TipoMensaje.RECLAMAR_ACCION, ReclamarAccionDTO.class,
-            TipoMensaje.JUGADOR_REGISTRADO, JugadorRegistradoDTO.class,
-            TipoMensaje.ESTADO, EstadoActualizadoDTO.class
-    );
-
-    private static final Map<String, Class<? extends MensajeDTO>> CLASES_POR_NOMBRE = Map.of(
-            RegistrarJugadorDTO.class.getSimpleName(), RegistrarJugadorDTO.class,
-            MarcarCasillaDTO.class.getSimpleName(), MarcarCasillaDTO.class,
-            ReclamarAccionDTO.class.getSimpleName(), ReclamarAccionDTO.class,
-            JugadorRegistradoDTO.class.getSimpleName(), JugadorRegistradoDTO.class,
-            EstadoActualizadoDTO.class.getSimpleName(), EstadoActualizadoDTO.class,
-            SeleccionarCartaDTO.class.getSimpleName(), SeleccionarCartaDTO.class,
-            CartaSeleccionadaDTO.class.getSimpleName(), CartaSeleccionadaDTO.class,
-            PartidaArrancadaDTO.class.getSimpleName(), PartidaArrancadaDTO.class,
-            MensajeDTO.class.getSimpleName(), MensajeDTO.class
-    );
-
-    private final Gson gson = new GsonBuilder().create();
-
-    @Override
-    public byte[] serializar(MensajeDTO mensaje) {
-        if (mensaje == null) {
-            throw new SerializacionException("El mensaje a serializar no puede ser nulo.");
-        }
-        if (mensaje.getTipoMensaje() == null) {
-            throw new SerializacionException("El mensaje debe especificar un TipoMensaje.");
-        }
-        JsonObject tree = gson.toJsonTree(mensaje, mensaje.getClass()).getAsJsonObject();
-        tree.addProperty(CAMPO_TIPO_EVENTO, mensaje.getClass().getSimpleName());
-        return gson.toJson(tree).getBytes(StandardCharsets.UTF_8);
+    Serializadora() {
+        this.typeAdapter = new MensajeRedTypeAdapter();
+        this.gson = new GsonBuilder()
+                .registerTypeHierarchyAdapter(IMensajeRed.class, typeAdapter)
+                .create();
     }
 
     @Override
-    public MensajeDTO deserializar(byte[] datos) {
+    public byte[] serializar(IMensajeRed mensaje) {
+        if (mensaje == null) {
+            throw new SerializacionException("El mensaje a serializar no puede ser nulo.");
+        }
+        if (mensaje.getTipo() == null || mensaje.getTipo().isBlank()) {
+            throw new SerializacionException("El mensaje debe especificar un tipo válido.");
+        }
+        try {
+            return typeAdapter.toJson(mensaje).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException ex) {
+            if (ex instanceof SerializacionException s) {
+                throw s;
+            }
+            throw new SerializacionException("Error al serializar el mensaje de red.", ex);
+        }
+    }
+
+    @Override
+    public IMensajeRed deserializar(byte[] datos) {
         if (datos == null || datos.length == 0) {
             throw new SerializacionException("Los bytes a deserializar no pueden ser nulos ni vacíos.");
         }
         String json = new String(datos, StandardCharsets.UTF_8);
         try {
-            JsonElement elemento = JsonParser.parseString(json);
-            if (elemento == null || !elemento.isJsonObject()) {
-                throw new SerializacionException("El mensaje deserializado no contiene un TipoMensaje válido.");
+            IMensajeRed mensaje = typeAdapter.fromJson(json);
+            if (mensaje == null || mensaje.getTipo() == null || mensaje.getTipo().isBlank()) {
+                throw new SerializacionException("El mensaje deserializado no contiene un tipo válido.");
             }
-            JsonObject objeto = elemento.getAsJsonObject();
-            MensajeDTO cabecera = gson.fromJson(objeto, MensajeDTO.class);
-            if (cabecera == null || cabecera.getTipoMensaje() == null) {
-                throw new SerializacionException("El mensaje deserializado no contiene un TipoMensaje válido.");
-            }
-            Class<? extends MensajeDTO> claseDestino = resolverClase(objeto, cabecera.getTipoMensaje());
-            MensajeDTO resultado = gson.fromJson(objeto, claseDestino);
-            if (resultado == null || resultado.getTipoMensaje() == null) {
-                throw new SerializacionException("El mensaje deserializado no contiene un TipoMensaje válido.");
-            }
-            return resultado;
-        } catch (JsonParseException | IllegalStateException ex) {
+            return mensaje;
+        } catch (JsonParseException | IllegalStateException | java.io.IOException ex) {
             throw new SerializacionException("Error al deserializar el JSON del mensaje.", ex);
         }
     }
 
     @Override
     public JugadorDTO extraerJugador(byte[] mensaje) {
-        MensajeDTO evento = deserializar(mensaje);
-        JugadorDTO jugador = switch (evento) {
-            case RegistrarJugadorDTO r -> r.getJugador();
-            case MarcarCasillaDTO m -> m.getJugador();
-            case ReclamarAccionDTO r -> r.getJugador();
-            case JugadorRegistradoDTO j -> j.getJugador();
-            case SeleccionarCartaDTO s -> s.getJugador();
-            default -> null;
-        };
+        JugadorDTO jugador = extraerJugadorOpcional(mensaje);
         if (jugador == null) {
             throw new SerializacionException("El mensaje deserializado no contiene destinatario.");
         }
         return jugador;
     }
 
-    private Class<? extends MensajeDTO> resolverClase(JsonObject objeto, TipoMensaje tipo) {
-        if (objeto.has(CAMPO_TIPO_EVENTO) && objeto.get(CAMPO_TIPO_EVENTO).isJsonPrimitive()) {
-            Class<? extends MensajeDTO> porNombre = CLASES_POR_NOMBRE.get(objeto.get(CAMPO_TIPO_EVENTO).getAsString());
-            if (porNombre != null) {
-                return porNombre;
+    @Override
+    public JugadorDTO extraerJugadorOpcional(byte[] mensaje) {
+        IMensajeRed evento = deserializar(mensaje);
+        return switch (evento) {
+            case RegistrarJugadorDTO r -> {
+                if (r.getJugador() != null) {
+                    yield r.getJugador();
+                }
+                if (r.getNombre() != null || r.getImagen() != null) {
+                    yield new JugadorDTO(null, r.getNombre(), r.getImagen());
+                }
+                yield null;
             }
-        }
-        return CLASES_POR_TIPO.getOrDefault(tipo, MensajeDTO.class);
+            case ConfigurarPartidaDTO c -> new JugadorDTO(c.getIdAnfitrion(), null, null);
+            case MarcarCasillaDTO m -> m.getJugador();
+            case ReclamarAccionDTO r -> r.getJugador();
+            case SeleccionarCartaDTO s -> s.getJugador();
+            default -> null;
+        };
+    }
+
+    @Override
+    public IMensajeRed extraerMensajeParcial(byte[] mensaje) {
+        return deserializar(mensaje);
     }
 }

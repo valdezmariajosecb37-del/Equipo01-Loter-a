@@ -28,8 +28,14 @@ public class AccionDTO implements Serializable {
     }
     
     public NombreAccion getNombre(){ return nombre; }
+
+    public void setNombre(NombreAccion nombre){ this.nombre = nombre; }
     
     public boolean isRealizada(){ return realizada; }
+
+    public void setRealizada(boolean realizada){ this.realizada = realizada; }
     
     public Integer getPuntaje(){ return puntaje; }
+
+    public void setPuntaje(Integer puntaje){ this.puntaje = puntaje; }
 }

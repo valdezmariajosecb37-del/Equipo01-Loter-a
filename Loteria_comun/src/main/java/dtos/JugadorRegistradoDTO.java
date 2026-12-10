@@ -1,44 +1,85 @@
 package dtos;
 
-import com.mycompany.loteria_comun.enums.TipoMensaje;
-
 /**
- * Evento emitido por el servidor al confirmar el registro de un jugador con el estado inicial.
+ * Respuesta puntual del servidor hacia el cliente solicitante confirmando el registro
+ * del jugador con su identificador asignado, disponibilidad de la partida y rol de anfitrión.
  */
-public class JugadorRegistradoDTO extends MensajeDTO {
+public class JugadorRegistradoDTO implements IMensajeRed {
 
     private static final long serialVersionUID = 1L;
+    public static final String TIPO = "JUGADOR_REGISTRADO";
 
-    private JugadorDTO jugador;
-    private DominioDTO dominio;
+    private String tipo = TIPO;
+    private String idCliente;
+    private String idClienteDestino;
+    private Long idJugador;
+    private boolean partidaDisponible;
+    private boolean esAnfitrion;
 
     public JugadorRegistradoDTO() {
-        super(TipoMensaje.JUGADOR_REGISTRADO);
     }
 
-    public JugadorRegistradoDTO(JugadorDTO jugador, DominioDTO dominio) {
-        this(jugador, dominio, null);
+    public JugadorRegistradoDTO(Long idJugador, boolean partidaDisponible, boolean esAnfitrion) {
+        this(null, null, idJugador, partidaDisponible, esAnfitrion);
     }
 
-    public JugadorRegistradoDTO(JugadorDTO jugador, DominioDTO dominio, String detalleMensaje) {
-        super(TipoMensaje.JUGADOR_REGISTRADO, detalleMensaje);
-        this.jugador = jugador;
-        this.dominio = dominio;
+    public JugadorRegistradoDTO(String idCliente, String idClienteDestino, Long idJugador,
+            boolean partidaDisponible, boolean esAnfitrion) {
+        this.idCliente = idCliente;
+        this.idClienteDestino = idClienteDestino;
+        this.idJugador = idJugador;
+        this.partidaDisponible = partidaDisponible;
+        this.esAnfitrion = esAnfitrion;
     }
 
-    public JugadorDTO getJugador() {
-        return jugador;
+    @Override
+    public String getTipo() {
+        return tipo != null ? tipo : TIPO;
     }
 
-    public void setJugador(JugadorDTO jugador) {
-        this.jugador = jugador;
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
     }
 
-    public DominioDTO getDominio() {
-        return dominio;
+    @Override
+    public String getIdCliente() {
+        return idCliente;
     }
 
-    public void setDominio(DominioDTO dominio) {
-        this.dominio = dominio;
+    public void setIdCliente(String idCliente) {
+        this.idCliente = idCliente;
+    }
+
+    @Override
+    public String getIdClienteDestino() {
+        return idClienteDestino;
+    }
+
+    public void setIdClienteDestino(String idClienteDestino) {
+        this.idClienteDestino = idClienteDestino;
+    }
+
+    public Long getIdJugador() {
+        return idJugador;
+    }
+
+    public void setIdJugador(Long idJugador) {
+        this.idJugador = idJugador;
+    }
+
+    public boolean isPartidaDisponible() {
+        return partidaDisponible;
+    }
+
+    public void setPartidaDisponible(boolean partidaDisponible) {
+        this.partidaDisponible = partidaDisponible;
+    }
+
+    public boolean isEsAnfitrion() {
+        return esAnfitrion;
+    }
+
+    public void setEsAnfitrion(boolean esAnfitrion) {
+        this.esAnfitrion = esAnfitrion;
     }
 }

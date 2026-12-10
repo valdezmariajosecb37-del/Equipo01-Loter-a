@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>../EjercerTurnoMVC</module>
+        <module>../RegistrarJugadorMVC</module>
         <module>../DominioMock</module>
         <module>../LoteriaNegocio</module>
     </modules>

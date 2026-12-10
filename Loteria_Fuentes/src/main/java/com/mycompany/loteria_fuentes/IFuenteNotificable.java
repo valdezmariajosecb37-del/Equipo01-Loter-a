@@ -1,16 +1,13 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package com.mycompany.loteria_fuentes;
 
-import dtos.DominioDTO;
+import dtos.IMensajeRed;
 
 /**
+ * Contrato para fuentes de conocimiento notificables ante eventos emitidos por el Control Blackboard.
  *
  * @author maria
  */
 public interface IFuenteNotificable {
-    
-    public void notificarCambio(DominioDTO dominio);
+
+    void notificarCambio(IMensajeRed evento);
 }

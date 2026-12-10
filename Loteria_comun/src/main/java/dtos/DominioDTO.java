@@ -24,7 +24,7 @@ public class DominioDTO implements Serializable {
 
     public DominioDTO(PartidaDTO partida, TarjetaDTO tarjetaActual, String mensajeError, boolean partidaTerminada) {
         this(null, partida, tarjetaActual, mensajeError, partidaTerminada,
-                partidaTerminada ? EstadoPartida.TERMINADA : EstadoPartida.EN_CURSO);
+                partidaTerminada ? EstadoPartida.FINALIZADA : EstadoPartida.EN_CURSO);
     }
 
     public DominioDTO(JugadorDTO ganador, PartidaDTO partida, TarjetaDTO tarjetaActual,

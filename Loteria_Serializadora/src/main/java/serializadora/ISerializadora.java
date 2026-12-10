@@ -2,36 +2,23 @@ package serializadora;
 
 import dtos.DominioDTO;
 import dtos.EstadoActualizadoDTO;
-import dtos.IEvento;
-import dtos.MensajeDTO;
+import dtos.IMensajeRed;
 
 /**
- * Contrato para convertir mensajes y snapshots del dominio a arreglos de bytes y viceversa.
+ * Contrato para convertir mensajes de red {@link IMensajeRed} hacia arreglos
+ * de bytes UTF-8 y viceversa.
  */
 public interface ISerializadora {
 
     /**
-     * Serializa un mensaje de protocolo hacia bytes UTF-8.
+     * Serializa un mensaje de red hacia bytes JSON UTF-8.
      */
-    byte[] serializar(MensajeDTO mensaje);
+    byte[] serializar(IMensajeRed mensaje);
 
     /**
-     * Serializa un evento hacia bytes UTF-8 cuando implementa {@link MensajeDTO}.
+     * Deserializa un arreglo de bytes UTF-8 hacia la implementación concreta de {@link IMensajeRed}.
      */
-    default byte[] serializar(IEvento evento) {
-        if (evento instanceof MensajeDTO mensaje) {
-            return serializar(mensaje);
-        }
-        if (evento == null) {
-            throw new SerializacionException("El evento a serializar no puede ser nulo.");
-        }
-        throw new SerializacionException("Tipo de evento no soportado para serialización: " + evento.getClass().getName());
-    }
-
-    /**
-     * Deserializa un arreglo de bytes UTF-8 hacia un {@link MensajeDTO} concreto del evento.
-     */
-    MensajeDTO deserializar(byte[] mensaje);
+    IMensajeRed deserializar(byte[] datos);
 
     /**
      * Envuelve un {@link DominioDTO} dentro de un evento {@link EstadoActualizadoDTO} y lo serializa.

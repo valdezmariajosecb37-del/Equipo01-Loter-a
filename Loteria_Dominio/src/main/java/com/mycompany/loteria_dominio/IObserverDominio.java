@@ -1,13 +1,14 @@
 package com.mycompany.loteria_dominio;
 
-import dtos.DominioDTO;
+import dtos.IMensajeRed;
 
 /**
- * 
+ * Contrato Observer mediante el cual el Blackboard notifica eventos puntuales
+ * {@link IMensajeRed} hacia el Control.
+ *
  * @author maria
  */
-
 public interface IObserverDominio {
-    
-    public void alCambiarEstado(DominioDTO dominio);
+
+    void alCambiarEstado(IMensajeRed evento);
 }

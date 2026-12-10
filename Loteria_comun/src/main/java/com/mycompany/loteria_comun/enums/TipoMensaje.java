@@ -6,8 +6,19 @@ package com.mycompany.loteria_comun.enums;
  * @author nafbr
  */
 public enum TipoMensaje {
-    // cliente-servidor
-    REGISTRAR_JUGADOR, MARCAR_CASILLA, RECLAMAR_ACCION,
-    // servidor -cliente
-    JUGADOR_REGISTRADO, ESTADO
+    // Cliente -> Servidor
+    OBTENER_AVATARES,
+    REGISTRAR_JUGADOR,
+    CONFIGURAR_PARTIDA,
+    MARCAR_CASILLA,
+    RECLAMAR_ACCION,
+    // Servidor -> Cliente
+    AVATARES_DISPONIBLES,
+    JUGADOR_REGISTRADO,
+    PARTIDA_DISPONIBLE,
+    ERROR_JUGADOR,
+    TARJETA_CANTADA,
+    CASILLA_MARCADA,
+    ACCION_RECLAMADA,
+    ESTADO
 }

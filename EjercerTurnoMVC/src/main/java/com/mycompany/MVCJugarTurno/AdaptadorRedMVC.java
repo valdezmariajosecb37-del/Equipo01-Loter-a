@@ -5,11 +5,10 @@ import dispatcher.IDispatcher;
 import dtos.CasillaDTO;
 import dtos.DominioDTO;
 import dtos.EstadoActualizadoDTO;
-import dtos.IEvento;
+import dtos.IMensajeRed;
 import dtos.JugadorDTO;
 import dtos.JugadorRegistradoDTO;
 import dtos.MarcarCasillaDTO;
-import dtos.MensajeDTO;
 import dtos.ReclamarAccionDTO;
 import dtos.RegistrarJugadorDTO;
 import receptor.IReceptorExterno;
@@ -103,16 +102,20 @@ public class AdaptadorRedMVC implements IReceptorExterno, IEnviadorAccionesMVC {
 
     @Override
     public void update(byte[] mensaje) {
-        MensajeDTO evento = serializadora.deserializar(mensaje);
+        IMensajeRed evento = serializadora.deserializar(mensaje);
         switch (evento) {
             case EstadoActualizadoDTO estado -> procesarEstado(estado.getDominio());
-            case JugadorRegistradoDTO registrado -> procesarEstado(registrado.getDominio());
+            case JugadorRegistradoDTO registrado -> {
+                if (modelo != null && registrado.getIdJugador() != null) {
+                    modelo.setIdJugadorLocal(registrado.getIdJugador());
+                }
+            }
             case null, default -> {
             }
         }
     }
 
-    private void enviarEvento(IEvento evento) {
+    private void enviarEvento(IMensajeRed evento) {
         if (dispatcher == null || evento == null) {
             return;
         }

@@ -1,7 +1,7 @@
 package com.mycompany.loteria_dominio;
 
 /**
- * Clase jugador
+ * Entidad de dominio que representa a un jugador registrado o activo en la partida.
  *
  * @author nafbr
  */
@@ -12,25 +12,51 @@ class Jugador {
     private final String imagen;
     private boolean activo = true;
     private boolean ganador;
-    private final DetalleJugador detalle;
+    private DetalleJugador detalle;
 
+    /**
+     * Crea un jugador registrado inicialmente sin carta asignada (alcance de Registrar Jugador).
+     */
+    public Jugador(long id, String nombre, String imagen) {
+        this(id, nombre, imagen, null);
+    }
+
+    /**
+     * Crea un jugador con carta asignada para participar en una partida.
+     */
     public Jugador(long id, String nombre, String imagen, Carta carta) {
         this.id = id;
         this.nombre = nombre;
         this.imagen = imagen;
-        this.detalle = new DetalleJugador(carta);
+        if (carta != null) {
+            this.detalle = new DetalleJugador(carta);
+        }
+    }
+
+    /**
+     * Asigna una carta al jugador para dejarlo listo cuando ingrese formalmente a jugar.
+     */
+    public void asignarCarta(Carta carta) {
+        if (carta != null) {
+            this.detalle = new DetalleJugador(carta);
+        }
     }
 
     public boolean marcarCasilla(long idCasilla, Tarjeta t) {
+        if (detalle == null) {
+            return false;
+        }
         return detalle.marcarCasilla(idCasilla, t);
     }
 
     /**
      * Intenta reclamar la acción. Funciona si nadie la ha ganado y la carta
-     * cumple la jugada. (En el diagrama devuelve void; boolean permite que
-     * Partida sepa si procedió.)
+     * cumple la jugada.
      */
     public boolean reclamarAccion(Accion a) {
+        if (detalle == null || detalle.getCarta() == null) {
+            return false;
+        }
         if (a.isRealized() || !detalle.getCarta().validarPosicionCasillas(a.getNombre())) {
             return false;
         }

@@ -13,6 +13,8 @@ public class MensajeDTO implements IEvento {
 
     private TipoMensaje tipoMensaje;
     private String detalleMensaje;
+    private String idCliente;
+    private String idClienteDestino;
 
     public MensajeDTO() {
     }
@@ -35,8 +37,27 @@ public class MensajeDTO implements IEvento {
         this.tipoMensaje = tipoMensaje;
     }
 
-    public TipoMensaje getTipo() {
-        return tipoMensaje;
+    @Override
+    public String getTipo() {
+        return tipoMensaje != null ? tipoMensaje.name() : null;
+    }
+
+    @Override
+    public String getIdCliente() {
+        return idCliente;
+    }
+
+    public void setIdCliente(String idCliente) {
+        this.idCliente = idCliente;
+    }
+
+    @Override
+    public String getIdClienteDestino() {
+        return idClienteDestino;
+    }
+
+    public void setIdClienteDestino(String idClienteDestino) {
+        this.idClienteDestino = idClienteDestino;
     }
 
     @Override
