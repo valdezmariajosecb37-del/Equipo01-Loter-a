@@ -1,4 +1,6 @@
-package com.loteria.mvc_registrar.modelo;
+package com.loteria.mvc_registrar;
+
+import com.loteria.mvc_registrar.IModeloRegistrarJugador;
 
 /**
  * Contrato Observer para las vistas del componente MVC Registrar Jugador.

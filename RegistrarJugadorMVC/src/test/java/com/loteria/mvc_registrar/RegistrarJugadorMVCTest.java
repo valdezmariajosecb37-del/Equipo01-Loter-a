@@ -1,13 +1,5 @@
 package com.loteria.mvc_registrar;
 
-import com.loteria.mvc_registrar.adaptador.AdaptadorRed;
-import com.loteria.mvc_registrar.control.ControlRegistrarJugador;
-import com.loteria.mvc_registrar.modelo.ModeloRegistrarJugador;
-import com.loteria.mvc_registrar.vista.PantallaConfigurarJugador;
-import com.loteria.mvc_registrar.vista.PantallaConfigurarPartida;
-import com.loteria.mvc_registrar.vista.PantallaInicio;
-import com.loteria.mvc_registrar.vista.PantallaListaEspera;
-import com.loteria.mvc_registrar.vista.SelectorImagen;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import com.mycompany.loteria_comun.enums.NombreDificultad;
 import dispatcher.IDispatcher;

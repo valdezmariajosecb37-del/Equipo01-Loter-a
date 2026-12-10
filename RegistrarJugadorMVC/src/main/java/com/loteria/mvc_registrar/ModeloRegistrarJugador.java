@@ -1,6 +1,7 @@
-package com.loteria.mvc_registrar.modelo;
+package com.loteria.mvc_registrar;
 
-import com.loteria.mvc_registrar.adaptador.AdaptadorRed;
+import com.loteria.mvc_registrar.IModeloRegistrarJugador;
+import com.loteria.mvc_registrar.AdaptadorRed;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import com.mycompany.loteria_comun.enums.NombreDificultad;
 import java.util.ArrayList;

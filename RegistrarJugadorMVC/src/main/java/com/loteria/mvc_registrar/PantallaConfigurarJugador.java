@@ -1,8 +1,8 @@
-package com.loteria.mvc_registrar.vista;
+package com.loteria.mvc_registrar;
 
-import com.loteria.mvc_registrar.control.ControlRegistrarJugador;
-import com.loteria.mvc_registrar.modelo.IModeloRegistrarJugador;
-import com.loteria.mvc_registrar.modelo.IObserverRegistrarJugador;
+import com.loteria.mvc_registrar.ControlRegistrarJugador;
+import com.loteria.mvc_registrar.IModeloRegistrarJugador;
+import com.loteria.mvc_registrar.IObserverRegistrarJugador;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;

@@ -1,13 +1,13 @@
 package ensamblador;
 
-import com.loteria.mvc_registrar.adaptador.AdaptadorRed;
-import com.loteria.mvc_registrar.control.ControlRegistrarJugador;
-import com.loteria.mvc_registrar.modelo.IModeloRegistrarJugador;
-import com.loteria.mvc_registrar.modelo.ModeloRegistrarJugador;
-import com.loteria.mvc_registrar.vista.PantallaConfigurarJugador;
-import com.loteria.mvc_registrar.vista.PantallaConfigurarPartida;
-import com.loteria.mvc_registrar.vista.PantallaInicio;
-import com.loteria.mvc_registrar.vista.PantallaListaEspera;
+import com.loteria.mvc_registrar.AdaptadorRed;
+import com.loteria.mvc_registrar.ControlRegistrarJugador;
+import com.loteria.mvc_registrar.IModeloRegistrarJugador;
+import com.loteria.mvc_registrar.ModeloRegistrarJugador;
+import com.loteria.mvc_registrar.PantallaConfigurarJugador;
+import com.loteria.mvc_registrar.PantallaConfigurarPartida;
+import com.loteria.mvc_registrar.PantallaInicio;
+import com.loteria.mvc_registrar.PantallaListaEspera;
 import dispatcher.DispatcherFactory;
 import dispatcher.IDispatcher;
 import java.io.IOException;

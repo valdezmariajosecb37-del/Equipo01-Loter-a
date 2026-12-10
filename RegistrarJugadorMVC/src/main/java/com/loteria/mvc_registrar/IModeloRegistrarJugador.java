@@ -1,4 +1,4 @@
-package com.loteria.mvc_registrar.modelo;
+package com.loteria.mvc_registrar;
 
 import com.mycompany.loteria_comun.enums.NombreDificultad;
 import java.util.List;

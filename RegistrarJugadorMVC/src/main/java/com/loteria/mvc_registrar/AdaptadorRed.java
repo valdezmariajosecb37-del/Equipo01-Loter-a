@@ -1,6 +1,5 @@
-package com.loteria.mvc_registrar.adaptador;
+package com.loteria.mvc_registrar;
 
-import com.loteria.mvc_registrar.modelo.ModeloRegistrarJugador;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import com.mycompany.loteria_comun.enums.NombreDificultad;
 import dispatcher.IDispatcher;

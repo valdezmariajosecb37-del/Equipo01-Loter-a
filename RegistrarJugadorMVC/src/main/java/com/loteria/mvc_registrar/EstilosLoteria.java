@@ -1,6 +1,6 @@
-package com.loteria.mvc_registrar.vista;
+package com.loteria.mvc_registrar;
 
-import com.loteria.mvc_registrar.control.ControlRegistrarJugador;
+import com.loteria.mvc_registrar.ControlRegistrarJugador;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;

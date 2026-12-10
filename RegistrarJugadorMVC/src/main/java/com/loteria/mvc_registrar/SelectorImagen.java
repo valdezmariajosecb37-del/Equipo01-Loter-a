@@ -1,4 +1,4 @@
-package com.loteria.mvc_registrar.vista;
+package com.loteria.mvc_registrar;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
