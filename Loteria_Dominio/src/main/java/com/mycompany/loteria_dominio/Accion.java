@@ -10,27 +10,38 @@ import com.mycompany.loteria_comun.enums.NombreAccion;
 class Accion {
 
     private final NombreAccion nombre;
-    private final int puntaje;
-    private boolean realizada;
+    private final Integer puntaje;
+    private Boolean realizada;
 
     public Accion(NombreAccion nombre, int puntaje) {
         this.nombre = nombre;
         this.puntaje = puntaje;
+        this.realizada = false;
     }
 
     public NombreAccion getNombre() {
         return nombre;
     }
 
-    public Integer getPuntaje() {
-        return puntaje;
+    public int getPuntaje() {
+        return puntaje != null ? puntaje : 0;
     }
 
+    public boolean isRealizada() {
+        return Boolean.TRUE.equals(realizada);
+    }
+
+    public void setRealizada(boolean realizada) {
+        this.realizada = realizada;
+    }
+
+    /** Alias compatible para código existente en el dominio. */
     public boolean isRealized() {
-        return realizada;
+        return isRealizada();
     }
 
+    /** Alias compatible para código existente en el dominio. */
     public void setRealizada() {
-        realizada = true;
+        setRealizada(true);
     }
 }

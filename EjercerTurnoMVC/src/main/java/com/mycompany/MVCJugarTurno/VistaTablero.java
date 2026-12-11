@@ -340,6 +340,7 @@ public class VistaTablero extends JFrame implements IObserverTablero {
             case LLENA -> "Llena";
             case CENTRO -> "Centro";
             case LINEA -> "Chorro";
+            case CRUZ -> "Cruz";
             case CUATRO_ESQUINAS -> "Cuatro Esquinas";
         };
     }

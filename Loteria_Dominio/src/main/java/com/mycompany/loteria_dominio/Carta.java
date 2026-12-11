@@ -67,6 +67,14 @@ class Carta {
                     }
                 }
                 return false;
+            case CRUZ:
+                boolean diagPrincipal = true;
+                boolean diagSecundaria = true;
+                for (int i = 0; i < n; i++) {
+                    diagPrincipal &= m[i][i];
+                    diagSecundaria &= m[i][n - 1 - i];
+                }
+                return diagPrincipal && diagSecundaria;
             case CUATRO_ESQUINAS:
                 return m[0][0] && m[0][n - 1] && m[n - 1][0] && m[n - 1][n - 1];
             case CENTRO:

@@ -12,8 +12,8 @@
             <properties>
                 <exec.vmArgs></exec.vmArgs>
                 <exec.args>${exec.vmArgs} -classpath %classpath ${exec.mainClass} ${exec.appArgs}</exec.args>
-                <exec.appArgs>localhost 7010 7002 Jugador2</exec.appArgs>
-                <exec.mainClass>ensamblador.Ensamblador</exec.mainClass>
+                <exec.appArgs>localhost 7000 7002</exec.appArgs>
+                <exec.mainClass>ensamblador.EnsambladorRegistrarJugador</exec.mainClass>
                 <exec.executable>java</exec.executable>
             </properties>
         </action>
@@ -29,8 +29,8 @@
             <properties>
                 <exec.vmArgs>-agentlib:jdwp=transport=dt_socket,server=n,address=${jpda.address}</exec.vmArgs>
                 <exec.args>${exec.vmArgs} -classpath %classpath ${exec.mainClass} ${exec.appArgs}</exec.args>
-                <exec.appArgs>localhost 7010 7002 Jugador2</exec.appArgs>
-                <exec.mainClass>ensamblador.Ensamblador</exec.mainClass>
+                <exec.appArgs>localhost 7000 7002</exec.appArgs>
+                <exec.mainClass>ensamblador.EnsambladorRegistrarJugador</exec.mainClass>
                 <exec.executable>java</exec.executable>
                 <jpda.listen>true</jpda.listen>
             </properties>
@@ -47,9 +47,9 @@
             <properties>
                 <exec.vmArgs></exec.vmArgs>
                 <exec.args>${exec.vmArgs} -classpath %classpath ${exec.mainClass} ${exec.appArgs}</exec.args>
-                <exec.mainClass>ensamblador.Ensamblador</exec.mainClass>
+                <exec.mainClass>ensamblador.EnsambladorRegistrarJugador</exec.mainClass>
                 <exec.executable>java</exec.executable>
-                <exec.appArgs>localhost 7010 7002 Jugador2</exec.appArgs>
+                <exec.appArgs>localhost 7000 7002</exec.appArgs>
             </properties>
         </action>
     </actions>

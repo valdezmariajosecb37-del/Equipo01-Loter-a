@@ -1,20 +1,41 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.loteria_dominio;
 
+import dtos.JugadorDTO;
+import java.util.List;
+
 /**
+ * Fábrica simple que oculta las implementaciones concretas del paquete de dominio
+ * exponiendo únicamente el contrato {@link IDominio}.
  *
  * @author maria
  */
 public class DominioFactory {
-    
-    public static IDominio crear(){
+
+    /**
+     * Crea una instancia limpia del Blackboard en estado inicial {@code SIN_CONFIGURAR}.
+     */
+    public static IDominio crear() {
         return new FachadaPartida(new Partida());
     }
 
-    public static IDominio crear(Partida partida) {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    /**
+     * Crea una instancia del Blackboard envuelta alrededor de una partida existente.
+     */
+    static IDominio crear(Partida partida) {
+        return new FachadaPartida(partida != null ? partida : new Partida());
+    }
+
+    /**
+     * Crea un dominio Blackboard directamente en estado {@code EN_CURSO} con jugadores provistos
+     * con cartas asignadas, útil exclusivamente para pruebas de juego de turno.
+     */
+    public static IDominio crearPartidaEnCursoParaPruebas(List<JugadorDTO> jugadoresIniciales) {
+        Partida partida = new Partida();
+        if (jugadoresIniciales != null) {
+            for (JugadorDTO j : jugadoresIniciales) {
+                partida.agregarJugadorEnCursoParaPruebas(j);
+            }
+        }
+        return new FachadaPartida(partida);
     }
 }

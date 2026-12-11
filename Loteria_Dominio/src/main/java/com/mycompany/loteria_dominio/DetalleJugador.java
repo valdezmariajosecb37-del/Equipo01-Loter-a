@@ -13,7 +13,17 @@ class DetalleJugador {
     public DetalleJugador() {
     }
 
+    public DetalleJugador(Carta carta) {
+        if (carta != null) {
+            carta.setOcupada();
+        }
+        this.carta = carta;
+    }
+
     public boolean marcarCasilla(long id, Tarjeta t) {
+        if (carta == null) {
+            return false;
+        }
         return carta.marcarCasilla(id, t);
     }
 
@@ -28,10 +38,11 @@ class DetalleJugador {
     public Carta getCarta() {
         return carta;
     }
-    
-    public void setCarta(Carta c){
-        c.setOcupada();
+
+    public void setCarta(Carta c) {
+        if (c != null) {
+            c.setOcupada();
+        }
         carta = c;
     }
-    
 }

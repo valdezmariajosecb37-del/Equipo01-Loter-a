@@ -6,7 +6,7 @@ import dtos.IEvento;
 import dtos.MensajeDTO;
 
 /**
- * Contrato para convertir mensajes y snapshots del dominio a arreglos de bytes y viceversa.
+ * Contrato para convertir eventos/mensajes y snapshots del dominio a arreglos de bytes UTF-8 y viceversa.
  */
 public interface ISerializadora {
 

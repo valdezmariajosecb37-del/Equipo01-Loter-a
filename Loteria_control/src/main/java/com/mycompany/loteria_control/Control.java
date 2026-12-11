@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.loteria_control;
 
 import com.mycompany.loteria_comun.enums.EstadoPartida;
@@ -14,13 +10,15 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
+ * Controlador reactivo del Blackboard: observa el dominio, activa el gritón cuando
+ * la partida pasa a {@link EstadoPartida#EN_CURSO} y difunde cambios hacia {@link IFuenteNotificable}.
  *
  * @author Dayanara Peralta G
  */
-public class Control implements IObserverDominio{
-    
-    private List<FuenteConocimiento> fuentesConocimiento;
-    private List<IFuenteNotificable> notificables;
+public class Control implements IObserverDominio {
+
+    private final List<FuenteConocimiento> fuentesConocimiento;
+    private final List<IFuenteNotificable> notificables;
     private DominioDTO dominioActual;
     private EstadoPartida estadoAnterior;
 
@@ -40,23 +38,27 @@ public class Control implements IObserverDominio{
         }
         return (lista instanceof CopyOnWriteArrayList<T>) ? lista : new CopyOnWriteArrayList<>(lista);
     }
-    
+
     @Override
     public void alCambiarEstado(DominioDTO dominio) {
+        if (dominio == null) {
+            return;
+        }
         EstadoPartida estado = dominio.getEstado();
         this.dominioActual = dominio;
-        if(estado == EstadoPartida.EN_CURSO && estadoAnterior != EstadoPartida.EN_CURSO){
-            for(FuenteConocimiento f : fuentesConocimiento){
-                if(f instanceof Griton griton){
+
+        if (estado == EstadoPartida.EN_CURSO && estadoAnterior != EstadoPartida.EN_CURSO) {
+            for (FuenteConocimiento f : fuentesConocimiento) {
+                if (f instanceof Griton griton) {
                     griton.iniciar();
                 }
             }
         }
-        for(IFuenteNotificable notificable : notificables){
+        for (IFuenteNotificable notificable : notificables) {
             notificable.notificarCambio(dominio);
         }
-        if(evaluarBlackboard()){
-            for(FuenteConocimiento fuente : fuentesConocimiento){
+        if (evaluarBlackboard()) {
+            for (FuenteConocimiento fuente : fuentesConocimiento) {
                 fuente.detener();
             }
         }
@@ -74,9 +76,13 @@ public class Control implements IObserverDominio{
             notificables.add(n);
         }
     }
-    
-    private boolean evaluarBlackboard(){
-        return dominioActual != null && dominioActual.isPartidaTerminada();
+
+    private boolean evaluarBlackboard() {
+        if (dominioActual == null) {
+            return false;
+        }
+        return dominioActual.isPartidaTerminada()
+                || dominioActual.getEstado() == EstadoPartida.TERMINADA
+                || dominioActual.getEstado() == EstadoPartida.FINALIZADA;
     }
-    
 }

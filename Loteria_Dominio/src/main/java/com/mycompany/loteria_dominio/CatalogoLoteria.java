@@ -26,7 +26,9 @@ final class CatalogoLoteria {
     public static List<Tarjeta> todas() {
         List<Tarjeta> lista = new ArrayList<>();
         for (NombreTarjeta n : NombreTarjeta.values()) {
-            lista.add(new Tarjeta(n));
+            if (n != NombreTarjeta.UNKNOWN) {
+                lista.add(new Tarjeta(n));
+            }
         }
         return lista;
     }
@@ -49,10 +51,11 @@ final class CatalogoLoteria {
      */
     public static List<Accion> accionesPorDefecto() {
         List<Accion> l = new ArrayList<>();
-        l.add(new Accion(NombreAccion.LINEA, 10));
-        l.add(new Accion(NombreAccion.CUATRO_ESQUINAS, 15));
-        l.add(new Accion(NombreAccion.CENTRO, 15));
-        l.add(new Accion(NombreAccion.LLENA, 50));
+        l.add(new Accion(NombreAccion.LINEA, 500));
+        l.add(new Accion(NombreAccion.CRUZ, 500));
+        l.add(new Accion(NombreAccion.CUATRO_ESQUINAS, 500));
+        l.add(new Accion(NombreAccion.CENTRO, 250));
+        l.add(new Accion(NombreAccion.LLENA, 1000));
         return l;
     }
 }
