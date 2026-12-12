@@ -160,11 +160,21 @@ public class ClienteRemoto extends FuenteConocimiento
     @Override
     protected void ejecutar() {
         switch (mensajeActual) {
-            case ObtenerAvataresDTO ignored -> {
+            case ObtenerAvataresDTO sol -> {
+                if (sol.getIpCliente() != null && !sol.getIpCliente().isBlank()
+                        && sol.getPuertoCliente() != null && sol.getPuertoCliente() > 0) {
+                    setDestino(sol.getIpCliente(), sol.getPuertoCliente());
+                }
                 this.sesionRegistro = true;
                 atenderObtenerAvatares();
             }
-            case RegistrarJugadorDTO reg -> atenderRegistrarJugador(reg);
+            case RegistrarJugadorDTO reg -> {
+                if (reg.getIp() != null && !reg.getIp().isBlank()
+                        && reg.getPuerto() != null && reg.getPuerto() > 0) {
+                    setDestino(reg.getIp(), reg.getPuerto());
+                }
+                atenderRegistrarJugador(reg);
+            }
             case ConfigurarPartidaDTO cfg -> atenderConfigurarPartida(cfg);
             case SolicitudIngresoDTO solicitud -> procesarSolicitudCu2(solicitud);
             case MarcarCasillaDTO marcar -> {

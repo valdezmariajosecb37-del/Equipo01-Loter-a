@@ -110,6 +110,9 @@ public class EnsambladorServidorIntegrado {
 
     private synchronized void enrutarClienteNuevo(byte[] mensaje) {
         MensajeDTO evento = serializadora.deserializar(mensaje);
+        if (evento == null) {
+            return;
+        }
         String idCliente = evento.getIdCliente();
         String host = null;
         Integer puerto = null;
@@ -149,6 +152,9 @@ public class EnsambladorServidorIntegrado {
             remoto = registrarClientePorIdCliente(idCliente, host, puerto);
         }
         if (remoto != null) {
+            if (host != null && !host.isBlank() && puerto != null && puerto > 0) {
+                remoto.setDestino(host, puerto);
+            }
             remoto.notificarLlegada(mensaje);
         }
     }

@@ -151,11 +151,16 @@ public class ModeloSalaEspera implements IModeloSalaEspera, IControlModeloSala, 
         procesarDecisionSolicitud(idJugador, TipoMensaje.RECHAZAR_INGRESO);
     }
 
+    private static final int MIN_JUGADORES_INICIO = 2;
+
     @Override
     public void iniciarPartida() {
         List<JugadorDTO> salaActual;
         Long idEmisor;
         synchronized (lockEstado) {
+            if (this.jugadoresEnSala == null || this.jugadoresEnSala.size() < MIN_JUGADORES_INICIO) {
+                return;
+            }
             this.partidaIniciada = true;
             salaActual = this.jugadoresEnSala;
             idEmisor = resolverIdEmisor();

@@ -214,6 +214,11 @@ class LoteriaDominioTest {
         assertEquals(1, ultimoEstado.get().getPartida().getJugadores().size());
 
         IDominio dominioIniciado = DominioFactory.crear(new JugadorDTO(1L, "Ash", "avatar_1"), 4);
+        dominioIniciado.iniciarPartida();
+        assertEquals(EstadoPartida.DISPONIBLE, dominioIniciado.obtenerEstadoActual().getEstado(),
+                "No debe iniciar la partida con menos de 2 jugadores");
+
+        dominioIniciado.registrarJugador(new JugadorDTO(2L, "Eji", "avatar_2"));
         AtomicInteger notifsIniciado = new AtomicInteger(0);
         AtomicReference<DominioDTO> estadoIniciado = new AtomicReference<>();
         dominioIniciado.suscribir(dom -> {
@@ -225,7 +230,7 @@ class LoteriaDominioTest {
 
         assertEquals(1, notifsIniciado.get());
         assertEquals(0, estadoIniciado.get().getPartida().getSolicitudesPendientes().size());
-        assertEquals(1, estadoIniciado.get().getPartida().getJugadores().size());
+        assertEquals(2, estadoIniciado.get().getPartida().getJugadores().size());
     }
 
     @Test

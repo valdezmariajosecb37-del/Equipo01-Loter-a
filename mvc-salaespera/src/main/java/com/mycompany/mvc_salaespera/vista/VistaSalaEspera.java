@@ -91,10 +91,26 @@ public class VistaSalaEspera extends JFrame implements IObserverSalaEspera {
         this.modelo.suscribir(this);
     }
 
+    private static final int MIN_JUGADORES_INICIO = 2;
+
     public void setAlIniciarPartida(Runnable alIniciarPartida) {
         this.alIniciarPartida = alIniciarPartida;
-        if (btnIniciarPartida != null && esAnfitrion) {
-            btnIniciarPartida.setEnabled(alIniciarPartida != null);
+        actualizarEstadoBotonIniciar(this.modelo.getJugadoresEnSala());
+    }
+
+    private void actualizarEstadoBotonIniciar(List<JugadorDTO> jugadores) {
+        if (btnIniciarPartida == null || !esAnfitrion) {
+            return;
+        }
+        int cantidad = jugadores != null ? jugadores.size() : 0;
+        boolean habilitado = alIniciarPartida != null && cantidad >= MIN_JUGADORES_INICIO;
+        btnIniciarPartida.setEnabled(habilitado);
+        if (alIniciarPartida == null) {
+            btnIniciarPartida.setToolTipText("Disponible cuando se configure el inicio de partida");
+        } else if (cantidad < MIN_JUGADORES_INICIO) {
+            btnIniciarPartida.setToolTipText("Se requieren al menos 2 jugadores en la sala para iniciar la partida");
+        } else {
+            btnIniciarPartida.setToolTipText("Iniciar la partida con los jugadores en sala");
         }
     }
 
@@ -196,12 +212,13 @@ public class VistaSalaEspera extends JFrame implements IObserverSalaEspera {
         btnIniciarPartida.setMaximumSize(new Dimension(204, 52));
         btnIniciarPartida.setFont(new Font("SansSerif", Font.BOLD, 20));
         btnIniciarPartida.setVisible(esAnfitrion);
-        btnIniciarPartida.setEnabled(esAnfitrion && alIniciarPartida != null);
-        if (esAnfitrion) {
-            btnIniciarPartida.setToolTipText("Disponible cuando se configure el inicio de partida");
-        }
+        actualizarEstadoBotonIniciar(modelo.getJugadoresEnSala());
         btnIniciarPartida.addActionListener(e -> {
-            if (alIniciarPartida != null && transicionInicioEjecutada.compareAndSet(false, true)) {
+            List<JugadorDTO> actuales = modelo.getJugadoresEnSala();
+            if (alIniciarPartida != null
+                    && actuales != null
+                    && actuales.size() >= MIN_JUGADORES_INICIO
+                    && transicionInicioEjecutada.compareAndSet(false, true)) {
                 alIniciarPartida.run();
             }
         });
@@ -248,6 +265,7 @@ public class VistaSalaEspera extends JFrame implements IObserverSalaEspera {
                 }
             }
         }
+        actualizarEstadoBotonIniciar(lista);
         panelListaJugadores.revalidate();
         panelListaJugadores.repaint();
     }

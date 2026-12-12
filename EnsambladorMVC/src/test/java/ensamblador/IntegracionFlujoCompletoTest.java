@@ -415,6 +415,36 @@ class IntegracionFlujoCompletoTest {
         ControlSalaEspera ctrlSalaHost = new ControlSalaEspera(salaHost);
         delegadoHost.cambiarDestino(salaHost);
 
+        // Con solo 1 jugador en sala, ni ModeloSalaEspera ni Partida deben permitir iniciar la partida
+        ctrlSalaHost.iniciarPartida();
+        assertFalse(salaHost.isPartidaIniciada(), "No debe iniciar la sala con solo 1 jugador");
+        servidor.getDominio().iniciarPartida();
+        assertEquals(EstadoPartida.DISPONIBLE, servidor.getDominio().obtenerEstadoActual().getEstado());
+
+        // Verifica también que un cliente tardío enviando OBTENER_AVATARES en DISPONIBLE recibe avatares sin colgarse
+        ReceptorDelegado delegadoAvatares = new ReceptorDelegado();
+        Receptor recAvatares = new Receptor(0, delegadoAvatares);
+        recAvatares.iniciar();
+        recursosPorCerrar.add(recAvatares::detener);
+
+        ModeloRegistrarJugador regTardio = new ModeloRegistrarJugador();
+        AdaptadorRed redTardio = new AdaptadorRed(
+                HOST + ":" + recAvatares.getPuertoLocal(),
+                HOST, recAvatares.getPuertoLocal(),
+                HOST, puertoServidor,
+                dispatcher, serializadora, regTardio, Runnable::run);
+        regTardio.setAdaptadorRed(redTardio);
+        delegadoAvatares.cambiarDestino(redTardio);
+
+        CompletableFuture<List<String>> futAvataresTardio = new CompletableFuture<>();
+        regTardio.suscribir(m -> {
+            if (m.getAvatares() != null && !m.getAvatares().isEmpty()) {
+                futAvataresTardio.complete(m.getAvatares());
+            }
+        });
+        regTardio.iniciarRegistro();
+        assertFalse(futAvataresTardio.get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS).isEmpty());
+
         // 3. Un nuevo invitado consulta el estado inicial -> recibe DISPONIBLE y omite CU 1
         Ensamblador clienteInvitado = new Ensamblador();
         clienteInvitado.ensamblarFlujoCompleto(HOST, puertoServidor, null, 0);
@@ -430,9 +460,13 @@ class IntegracionFlujoCompletoTest {
         clienteInvitado.getEnrutador().cambiarDestino(unirseInvitado);
 
         CompletableFuture<JugadorDTO> futSolicitud = new CompletableFuture<>();
+        CompletableFuture<Integer> futSalaHostConDos = new CompletableFuture<>();
         salaHost.suscribir(m -> {
             if (m.getSolicitudPendiente() != null) {
                 futSolicitud.complete(m.getSolicitudPendiente());
+            }
+            if (m.getJugadoresEnSala().size() == 2) {
+                futSalaHostConDos.complete(m.getJugadoresEnSala().size());
             }
         });
 
@@ -450,6 +484,7 @@ class IntegracionFlujoCompletoTest {
 
         ctrlSalaHost.aprobarSolicitud(pendiente.getId());
         JugadorDTO sofiaAprobada = futInvitadoAprobado.get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS);
+        assertEquals(2, futSalaHostConDos.get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS));
         assertEquals(pendiente.getId(), sofiaAprobada.getId());
         assertEquals("Sofia", sofiaAprobada.getNombre());
         assertEquals("avatar_dama", sofiaAprobada.getImagen());

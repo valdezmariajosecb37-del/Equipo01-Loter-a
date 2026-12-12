@@ -181,7 +181,9 @@ class LoteriaFuentesCu2Test {
         assertEquals(TipoMensaje.NO_DISPONIBLE, respLlena.get(0).getTipoMensaje());
 
         EscenarioBlackboard iniciada = new EscenarioBlackboard(anfitrion, 4);
+        iniciada.dominio.registrarJugador(new JugadorDTO(102L, "Eji", "avatar_2.png", true));
         iniciada.dominio.iniciarPartida();
+        iniciada.dispatcher.envios.clear();
         JugadorDTO candidato2 = new JugadorDTO(303L, "Shorter", "avatar_3.png", false);
         iniciada.receptora.update(iniciada.serializadora.serializar(
                 new SolicitudIngresoDTO(TipoMensaje.SOLICITAR_UNIRSE, candidato2, "127.0.0.1", 7003)));

@@ -237,6 +237,7 @@ class IntegracionCu2TcpTest {
         EnsambladorServidorCU2 servidorIniciado = iniciarServidor(1, anfitrionDto, 4);
         EnsambladorAnfitrionCU2 anfitrionIniciado = iniciarAnfitrion(servidorIniciado.getPuertoLocal(), anfitrionDto);
         servidorIniciado.getClienteAnfitrion().setDestinoRed(HOST, anfitrionIniciado.getPuertoLocal());
+        servidorIniciado.getDominio().registrarJugador(new JugadorDTO(2L, "Eji", "avatar_dama", true));
         servidorIniciado.getDominio().iniciarPartida();
 
         AtomicInteger solicitudesRecibidasIniciado = new AtomicInteger(0);

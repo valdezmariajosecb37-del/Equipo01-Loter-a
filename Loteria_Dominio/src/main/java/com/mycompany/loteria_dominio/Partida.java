@@ -362,7 +362,15 @@ class Partida {
         notificarATodos();
     }
 
+    private static final int MIN_JUGADORES_INICIO = 2;
+
     public synchronized void iniciarPartida() {
+        if (jugadores.size() < MIN_JUGADORES_INICIO) {
+            this.ultimoError = "Se requieren al menos " + MIN_JUGADORES_INICIO + " jugadores para iniciar la partida.";
+            this.ultimoCodigoError = "MIN_JUGADORES_INSUFICIENTES";
+            actualizarDominioDTO();
+            return;
+        }
         this.iniciada = true;
         if (!this.terminada && this.estado != EstadoPartida.EN_CURSO) {
             this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
@@ -371,6 +379,10 @@ class Partida {
     }
 
     public synchronized void iniciarSeleccionCartas() {
+        if (jugadores.size() < MIN_JUGADORES_INICIO) {
+            iniciarPartida();
+            return;
+        }
         iniciarPartida();
         this.dominio.setTipoEvento(TipoMensaje.INICIAR_PARTIDA);
         notificarATodos();
