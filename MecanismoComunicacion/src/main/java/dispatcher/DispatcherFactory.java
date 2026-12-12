@@ -7,14 +7,19 @@ package dispatcher;
 import cola.ColaMensajes;
 
 /**
+ * Fábrica pública para crear instancias de {@link IDispatcher}.
  *
  * @author maria
  */
 public class DispatcherFactory {
-    
-    public static IDispatcher crear(){
+
+    public static IDispatcher crear() {
         ColaMensajes cola = new ColaMensajes();
         cola.suscribir(new ClienteTCP());
         return new Dispatcher(cola);
+    }
+
+    public static IDispatcher crear(String host, int puerto) {
+        return new Dispatcher(host, puerto);
     }
 }

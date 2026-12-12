@@ -97,6 +97,31 @@ class FachadaPartida implements IDominio {
     }
 
     @Override
+    public synchronized void solicitarUnirse(JugadorDTO jugador) {
+        partida.solicitarUnirse(jugador);
+    }
+
+    @Override
+    public synchronized void aprobarIngreso(Long idJugador) {
+        partida.aprobarIngreso(idJugador);
+    }
+
+    @Override
+    public synchronized void rechazarIngreso(Long idJugador) {
+        partida.rechazarIngreso(idJugador);
+    }
+
+    @Override
+    public synchronized void iniciarPartida() {
+        partida.iniciarPartida();
+    }
+
+    @Override
+    public synchronized void iniciarSeleccionCartas() {
+        partida.iniciarSeleccionCartas();
+    }
+
+    @Override
     public synchronized DominioDTO obtenerEstadoActual() {
         return partida.obtenerEstadoActual();
     }

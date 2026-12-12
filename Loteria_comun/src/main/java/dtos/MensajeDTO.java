@@ -15,6 +15,7 @@ public class MensajeDTO implements IEvento {
     private String detalleMensaje;
     private String idCliente;
     private String idClienteDestino;
+    private Long idEmisor;
 
     public MensajeDTO() {
     }
@@ -26,6 +27,12 @@ public class MensajeDTO implements IEvento {
     public MensajeDTO(TipoMensaje tipoMensaje, String detalleMensaje) {
         this.tipoMensaje = tipoMensaje;
         this.detalleMensaje = detalleMensaje;
+    }
+
+    public MensajeDTO(TipoMensaje tipoMensaje, String detalleMensaje, Long idEmisor) {
+        this.tipoMensaje = tipoMensaje;
+        this.detalleMensaje = detalleMensaje;
+        this.idEmisor = idEmisor;
     }
 
     @Override
@@ -74,5 +81,13 @@ public class MensajeDTO implements IEvento {
 
     public void setDetalleMensaje(String detalleMensaje) {
         this.detalleMensaje = detalleMensaje;
+    }
+
+    public Long getIdEmisor() {
+        return idEmisor;
+    }
+
+    public void setIdEmisor(Long idEmisor) {
+        this.idEmisor = idEmisor;
     }
 }

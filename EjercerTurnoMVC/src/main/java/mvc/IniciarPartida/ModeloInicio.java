@@ -37,6 +37,8 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
     private String detalleMensaje;
     private String ip;
     private int puerto;
+    private String ipLocal;
+    private int puertoLocal;
     private CartaDTO cartaTemp;
     private PartidaDTO partidaInicial;
     
@@ -48,6 +50,19 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
     public void setDestino(String ip, int puerto){
         this.ip = ip;
         this.puerto = puerto;
+    }
+
+    public void setDireccionLocal(String ipLocal, int puertoLocal) {
+        this.ipLocal = ipLocal;
+        this.puertoLocal = puertoLocal;
+    }
+
+    public String getIpLocal() {
+        return ipLocal;
+    }
+
+    public int getPuertoLocal() {
+        return puertoLocal;
     }
    
     public void seleccionarCarta(Long idCarta){
@@ -66,6 +81,7 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
         }
         this.cartaTemp = carta;
         SeleccionarCartaDTO sc = new SeleccionarCartaDTO(TipoMensaje.SELECCIONAR_CARTA, "Se está seleccionando una carta del catálogo para usar en la partida", carta, jugador);
+        aplicarOrigenCliente(sc);
         byte[] mensaje = serializadora.serializar(sc);
         dispatcher.enviar(mensaje, ip, puerto);
     }
@@ -117,8 +133,15 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
     public void mostrarVista(JugadorDTO j) {
         this.jugador = j;
         GetCatalogoDTO c = new GetCatalogoDTO(TipoMensaje.SOLICITAR_CATALOGO, "Solicitando el Catálogo de Cartas de la Partida.", jugador);
+        aplicarOrigenCliente(c);
         byte[] mensaje = serializadora.serializar(c);
         dispatcher.enviar(mensaje, ip, puerto);
+    }
+
+    private void aplicarOrigenCliente(MensajeDTO dto) {
+        if (dto != null && ipLocal != null && !ipLocal.isBlank() && puertoLocal > 0) {
+            dto.setIdCliente(ipLocal + ":" + puertoLocal);
+        }
     }
     
     @Override

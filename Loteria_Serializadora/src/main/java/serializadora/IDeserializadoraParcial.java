@@ -1,5 +1,6 @@
 package serializadora;
 
+import com.mycompany.loteria_comun.enums.TipoMensaje;
 import dtos.JugadorDTO;
 import dtos.MensajeDTO;
 
@@ -10,14 +11,12 @@ import dtos.MensajeDTO;
  */
 public interface IDeserializadoraParcial {
 
-    JugadorDTO extraerJugador(byte[] mensaje);
+    Long extraerJugador(byte[] mensaje);
+
+    TipoMensaje extraerTipo(byte[] mensaje);
 
     default JugadorDTO extraerJugadorOpcional(byte[] mensaje) {
-        try {
-            return extraerJugador(mensaje);
-        } catch (SerializacionException ex) {
-            return null;
-        }
+        return null;
     }
 
     default MensajeDTO extraerMensajeParcial(byte[] mensaje) {

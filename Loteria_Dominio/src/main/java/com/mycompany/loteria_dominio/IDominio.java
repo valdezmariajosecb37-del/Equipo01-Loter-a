@@ -49,6 +49,19 @@ public interface IDominio {
 
     void getCatalogoCartas(JugadorDTO j);
 
+    void solicitarUnirse(JugadorDTO jugador);
+
+    void aprobarIngreso(Long idJugador);
+
+    void rechazarIngreso(Long idJugador);
+
+    default void iniciarPartida() {
+    }
+
+    default void iniciarSeleccionCartas() {
+        iniciarPartida();
+    }
+
     default void marcarCasilla(CasillaDTO casilla, JugadorDTO jugador) {
         if (jugador != null) {
             marcarCasilla(casilla, jugador.getId());

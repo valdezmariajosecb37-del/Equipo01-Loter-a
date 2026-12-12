@@ -6,9 +6,22 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="DominioMock" />
-        <module name="EjercerTurnoMVC" />
         <module name="LoteriaNegocio" />
+        <module name="EnsambladorMVC" />
+        <module name="DominioMock" />
+        <module name="MecanismoComunicacion" />
+        <module name="mvc-salaespera" />
+        <module name="Loteria_comun" />
+        <module name="RegistrarJugadorMVC" />
+        <module name="EnsambladorServidor" />
+        <module name="EjercerTurnoMVC" />
+        <module name="Loteria_Fuentes" />
+        <module name="Loteria_Serializadora" />
+        <module name="Loteria_InterceptoraRed" />
+        <module name="Loteria_control" />
+        <module name="PruebaMecanismo" />
+        <module name="mvc-unirsepartida" />
+        <module name="Loteria_Dominio" />
       </profile>
     </annotationProcessing>
   </component>

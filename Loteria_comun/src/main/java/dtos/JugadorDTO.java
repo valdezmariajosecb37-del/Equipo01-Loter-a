@@ -29,6 +29,13 @@ public class JugadorDTO implements Serializable {
         this.imagen = imagen;
     }
 
+    public JugadorDTO(Long id, String nombre, String imagen, boolean activo) {
+        this.id = id;
+        this.nombre = nombre;
+        this.imagen = imagen;
+        this.activo = activo;
+    }
+
     public Long getId() { return id; }
     
     public void setId(Long id){ this.id = id; }

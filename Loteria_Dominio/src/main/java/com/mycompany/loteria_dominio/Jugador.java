@@ -18,16 +18,24 @@ class Jugador {
      * Crea un jugador registrado inicialmente sin carta asignada (alcance de Registrar Jugador).
      */
     public Jugador(long id, String nombre, String imagen) {
-        this(id, nombre, imagen, null);
+        this(id, nombre, imagen, null, true);
     }
 
     /**
      * Crea un jugador con carta asignada para participar en una partida.
      */
     public Jugador(long id, String nombre, String imagen, Carta carta) {
+        this(id, nombre, imagen, carta, true);
+    }
+
+    /**
+     * Crea un jugador indicando carta opcional y estado inicial activo/pendiente.
+     */
+    public Jugador(long id, String nombre, String imagen, Carta carta, boolean activo) {
         this.id = id;
         this.nombre = nombre;
         this.imagen = imagen;
+        this.activo = activo;
         if (carta != null) {
             this.detalle = new DetalleJugador(carta);
         }
@@ -83,6 +91,10 @@ class Jugador {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public void activarJugador() {
+        this.activo = true;
     }
 
     public long getId() {

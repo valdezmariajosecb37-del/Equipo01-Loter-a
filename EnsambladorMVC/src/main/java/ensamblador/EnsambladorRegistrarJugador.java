@@ -29,24 +29,27 @@ public class EnsambladorRegistrarJugador {
     private ModeloRegistrarJugador modelo;
     private ControlRegistrarJugador control;
     private AdaptadorRed adaptadorRed;
+    private String ipLocalResuelta;
+    private String hostServidorConfigurado;
+    private int puertoServidorConfigurado;
     private PantallaInicio pantallaInicio;
     private PantallaConfigurarJugador pantallaJugador;
     private PantallaConfigurarPartida pantallaPartida;
     private PantallaListaEspera pantallaListaEspera;
 
     /**
-     * Ensambla el subsistema MVC Registrar Jugador utilizando {@code localhost} como IP local.
+     * Ensambla el subsistema MVC Registrar Jugador autodetectando la IP local correspondiente al servidor.
      */
     public void ensamblarMVCRegistrarJugador(
             String hostServidor,
             int puertoServidor,
             int puertoLocalCliente) {
-        ensamblarMVCRegistrarJugador(hostServidor, puertoServidor, "localhost", puertoLocalCliente, null);
+        ensamblarMVCRegistrarJugador(hostServidor, puertoServidor, null, puertoLocalCliente, null);
     }
 
     /**
-     * Ensambla el subsistema MVC Registrar Jugador con IP local explícita y un listener opcional
-     * para enlazar el siguiente caso de uso ("Aceptar jugador") cuando el jugador quede listo.
+     * Ensambla el subsistema MVC Registrar Jugador con IP local explícita (u opcional para autodetectar)
+     * y un listener opcional para enlazar el siguiente caso de uso cuando el jugador quede listo.
      */
     public void ensamblarMVCRegistrarJugador(
             String hostServidor,
@@ -58,7 +61,13 @@ public class EnsambladorRegistrarJugador {
         IDispatcher dispatcher = DispatcherFactory.crear();
         ISerializadora serializador = SerializadoraFactory.crearSerializadora();
 
-        String idCliente = ipLocalCliente + ":" + puertoLocalCliente;
+        this.hostServidorConfigurado = (hostServidor != null && !hostServidor.isBlank()) ? hostServidor : "localhost";
+        this.puertoServidorConfigurado = puertoServidor > 0 ? puertoServidor : 7000;
+        this.ipLocalResuelta = Ensamblador.resolverIpLocal(
+                this.hostServidorConfigurado, this.puertoServidorConfigurado, ipLocalCliente);
+        int puertoInicial = Math.max(0, puertoLocalCliente);
+
+        String idCliente = this.ipLocalResuelta + ":" + puertoInicial;
         this.modelo = new ModeloRegistrarJugador();
         if (alCompletarRegistro != null) {
             this.modelo.setAlQuedarListo(alCompletarRegistro);
@@ -66,10 +75,10 @@ public class EnsambladorRegistrarJugador {
 
         this.adaptadorRed = new AdaptadorRed(
                 idCliente,
-                ipLocalCliente,
-                puertoLocalCliente,
-                hostServidor,
-                puertoServidor,
+                this.ipLocalResuelta,
+                puertoInicial,
+                this.hostServidorConfigurado,
+                this.puertoServidorConfigurado,
                 dispatcher,
                 serializador,
                 modelo,
@@ -79,7 +88,7 @@ public class EnsambladorRegistrarJugador {
         this.adaptadorRed.setAccionDesconectar(this::detener);
 
         this.control = new ControlRegistrarJugador(modelo);
-        this.receptor = new Receptor(puertoLocalCliente, adaptadorRed);
+        this.receptor = new Receptor(puertoInicial, adaptadorRed);
 
         this.pantallaInicio = new PantallaInicio(control);
         this.pantallaJugador = new PantallaConfigurarJugador(modelo, control);
@@ -105,6 +114,10 @@ public class EnsambladorRegistrarJugador {
     public void iniciar() throws IOException {
         if (receptor != null) {
             receptor.iniciar();
+            int puertoReal = receptor.getPuertoLocal();
+            if (adaptadorRed != null && ipLocalResuelta != null && puertoReal > 0) {
+                adaptadorRed.actualizarOrigenLocal(ipLocalResuelta + ":" + puertoReal, ipLocalResuelta, puertoReal);
+            }
         }
         if (pantallaInicio != null) {
             pantallaInicio.iniciar();
@@ -168,8 +181,8 @@ public class EnsambladorRegistrarJugador {
     public static void main(String[] args) {
         String hostServidor = args.length > 0 ? args[0] : "localhost";
         int puertoServidor = args.length > 1 ? Integer.parseInt(args[1]) : 7000;
-        int puertoLocalCliente = args.length > 2 ? Integer.parseInt(args[2]) : 7001;
-        String ipLocal = args.length > 3 ? args[3] : "localhost";
+        int puertoLocalCliente = args.length > 2 ? Integer.parseInt(args[2]) : 0;
+        String ipLocal = args.length > 3 ? args[3] : null;
 
         SwingUtilities.invokeLater(() -> {
             EnsambladorRegistrarJugador ensamblador = new EnsambladorRegistrarJugador();
@@ -177,7 +190,9 @@ public class EnsambladorRegistrarJugador {
                     hostServidor, puertoServidor, ipLocal, puertoLocalCliente, null);
             try {
                 ensamblador.iniciar();
-                System.out.println("Cliente Registrar Jugador escuchando en " + ipLocal + ":" + puertoLocalCliente);
+                int puertoReal = ensamblador.getReceptor().getPuertoLocal();
+                System.out.println("Cliente Registrar Jugador escuchando en "
+                        + ensamblador.getAdaptadorRed().getIpLocal() + ":" + puertoReal);
                 System.out.println("Conectado al servidor Blackboard en " + hostServidor + ":" + puertoServidor);
             } catch (IOException ex) {
                 System.err.println("Error al iniciar cliente Registrar Jugador: " + ex.getMessage());

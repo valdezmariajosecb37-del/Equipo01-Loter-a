@@ -26,12 +26,12 @@ import serializadora.SerializadoraFactory;
  */
 public class AdaptadorRed implements IReceptorExterno {
 
-    private final String idCliente;
+    private String idCliente;
     private final IDispatcher dispatcher;
     private final ISerializadora serializador;
     private final ModeloRegistrarJugador modelo;
-    private final String ipLocal;
-    private final int puertoLocal;
+    private String ipLocal;
+    private int puertoLocal;
     private String hostServidor;
     private int puertoServidor;
     private final Consumer<Runnable> ejecutorUI;
@@ -80,6 +80,26 @@ public class AdaptadorRed implements IReceptorExterno {
     public void setDestino(String hostServidor, int puertoServidor) {
         this.hostServidor = hostServidor;
         this.puertoServidor = puertoServidor;
+    }
+
+    public void actualizarOrigenLocal(String idCliente, String ipLocal, int puertoLocal) {
+        if (idCliente != null && !idCliente.isBlank()) {
+            this.idCliente = idCliente;
+        }
+        this.ipLocal = ipLocal;
+        this.puertoLocal = puertoLocal;
+    }
+
+    public String getIdCliente() {
+        return idCliente;
+    }
+
+    public String getIpLocal() {
+        return ipLocal;
+    }
+
+    public int getPuertoLocal() {
+        return puertoLocal;
     }
 
     public void setAccionDesconectar(Runnable accionDesconectar) {

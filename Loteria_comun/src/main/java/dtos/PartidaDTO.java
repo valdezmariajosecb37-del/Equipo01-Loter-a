@@ -33,6 +33,17 @@ public class PartidaDTO implements Serializable {
         this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
     }
 
+    public PartidaDTO(
+            List<AccionDTO> acciones,
+            List<JugadorDTO> jugadores,
+            JugadorDTO ganador,
+            List<JugadorDTO> solicitudesPendientes,
+            JugadorDTO anfitrion) {
+        this(acciones, jugadores, ganador);
+        this.solicitudesPendientes = solicitudesPendientes;
+        this.anfitrion = anfitrion;
+    }
+
     public List<AccionDTO> getAcciones() {
         return acciones;
     }

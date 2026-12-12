@@ -29,15 +29,21 @@ import dtos.PartidaTerminadaDTO;
 import dtos.ReclamarAccionDTO;
 import dtos.RegistrarJugadorDTO;
 import dtos.SeleccionarCartaDTO;
+import dtos.SolicitudIngresoDTO;
 import dtos.TarjetaTiradaDTO;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import receptor.IReceptorExterno;
 import serializadora.ISerializadora;
 
 /**
  * Fuente de conocimiento representante de un cliente remoto conectado al servidor Blackboard.
- * Procesa los mensajes de Registrar Jugador, Iniciar Partida y Jugar Turno sobre {@link IDominio}
- * y despacha respuestas hacia {@code (ip, puerto)} usando {@link IDispatcher} de Integración.
+ * Procesa los mensajes de Registrar Jugador (CU 1), Solicitar Unirse (CU 2),
+ * Iniciar Partida (CU 3) y Jugar Turno (CU 4) sobre {@link IDominio}.
  *
  * @author maria
  */
@@ -51,16 +57,14 @@ public class ClienteRemoto extends FuenteConocimiento
     private IDispatcher dispatcher;
     private MensajeDTO mensajeActual;
     private String ip;
-    private int puerto;
+    private int puerto = -1;
     private NombreAccion accionReclamando;
     private boolean sesionRegistro;
+    private final Set<Long> solicitudesNotificadas = ConcurrentHashMap.newKeySet();
+    private volatile List<Long> ultimosJugadoresSala;
 
     public ClienteRemoto(JugadorDTO j, ISerializadora s, IDominio dominio) {
-        super(dominio);
-        this.jugador = j;
-        this.idJugador = j != null ? j.getId() : null;
-        this.idCliente = (j != null && j.getId() != null) ? "jugador-" + j.getId() : null;
-        this.serializador = s;
+        this(j, s, dominio, null, null, -1);
     }
 
     public ClienteRemoto(Long idJugador, String idCliente, ISerializadora serializador, IDominio dominio) {
@@ -69,6 +73,28 @@ public class ClienteRemoto extends FuenteConocimiento
         this.idCliente = idCliente;
         this.serializador = serializador;
         this.sesionRegistro = (idJugador == null);
+        this.ultimosJugadoresSala = List.of();
+    }
+
+    public ClienteRemoto(
+            JugadorDTO j,
+            ISerializadora s,
+            IDominio dominio,
+            IDispatcher dispatcher,
+            String ip,
+            int puerto) {
+        super(dominio);
+        this.jugador = j;
+        this.idJugador = j != null ? j.getId() : null;
+        this.idCliente = (j != null && j.getId() != null) ? "jugador-" + j.getId() : null;
+        this.serializador = s;
+        this.dispatcher = dispatcher;
+        this.ip = ip;
+        this.puerto = puerto;
+        this.ultimosJugadoresSala = (j != null && j.getId() != null)
+                ? List.of(j.getId())
+                : List.of();
+        this.sesionRegistro = false;
     }
 
     public void setDispatcher(IDispatcher d) {
@@ -80,6 +106,10 @@ public class ClienteRemoto extends FuenteConocimiento
         this.puerto = puerto;
     }
 
+    public void setDestinoRed(String ip, int puerto) {
+        setDestino(ip, puerto);
+    }
+
     public String getIp() {
         return ip;
     }
@@ -88,12 +118,43 @@ public class ClienteRemoto extends FuenteConocimiento
         return puerto;
     }
 
+    public JugadorDTO getJugador() {
+        return jugador;
+    }
+
     public void setIdCliente(String idCliente) {
         this.idCliente = idCliente;
     }
 
     public void iniciar() {
         // Fuente reactiva a eventos de red; no requiere hilos propios.
+    }
+
+    public void inicializarJugadoresEnSala(List<JugadorDTO> jugadoresActuales) {
+        this.ultimosJugadoresSala = extraerIds(jugadoresActuales);
+    }
+
+    /**
+     * Reasocia un cliente proveniente de CU 1 cuando es aprobado en la sala de CU 2,
+     * preservando su idJugador y evitando registrar una segunda fuente duplicada.
+     */
+    public synchronized void vincularJugadorSala(
+            JugadorDTO jugadorAprobado,
+            String ipNueva,
+            int puertoNuevo,
+            List<JugadorDTO> jugadoresActuales) {
+        if (jugadorAprobado != null) {
+            this.jugador = jugadorAprobado;
+            if (jugadorAprobado.getId() != null) {
+                this.idJugador = jugadorAprobado.getId();
+            }
+        }
+        if (ipNueva != null && !ipNueva.isBlank() && puertoNuevo > 0) {
+            this.ip = ipNueva;
+            this.puerto = puertoNuevo;
+        }
+        this.sesionRegistro = false;
+        inicializarJugadoresEnSala(jugadoresActuales);
     }
 
     @Override
@@ -105,6 +166,7 @@ public class ClienteRemoto extends FuenteConocimiento
             }
             case RegistrarJugadorDTO reg -> atenderRegistrarJugador(reg);
             case ConfigurarPartidaDTO cfg -> atenderConfigurarPartida(cfg);
+            case SolicitudIngresoDTO solicitud -> procesarSolicitudCu2(solicitud);
             case MarcarCasillaDTO marcar -> {
                 JugadorDTO jObj = resolverJugador(marcar.getJugador());
                 if (jObj != null) {
@@ -128,6 +190,25 @@ public class ClienteRemoto extends FuenteConocimiento
                 dominio.getCatalogoCartas(resolverJugador(gc.getJugador()));
             case null, default -> {
             }
+        }
+    }
+
+    private void procesarSolicitudCu2(SolicitudIngresoDTO solicitud) {
+        if (solicitud == null || solicitud.getTipoMensaje() == null) {
+            return;
+        }
+        if (solicitud.getTipoMensaje() == TipoMensaje.INICIAR_PARTIDA) {
+            dominio.iniciarSeleccionCartas();
+            return;
+        }
+        Long idEvaluado = solicitud.getSolicitante() != null ? solicitud.getSolicitante().getId() : null;
+        if (idEvaluado == null) {
+            return;
+        }
+        if (solicitud.getTipoMensaje() == TipoMensaje.APROBAR_INGRESO) {
+            dominio.aprobarIngreso(idEvaluado);
+        } else if (solicitud.getTipoMensaje() == TipoMensaje.RECHAZAR_INGRESO) {
+            dominio.rechazarIngreso(idEvaluado);
         }
     }
 
@@ -213,10 +294,13 @@ public class ClienteRemoto extends FuenteConocimiento
         }
 
         if (tipoEvento == TipoMensaje.PARTIDA_DISPONIBLE) {
+            PartidaDTO p = dominio.getPartida();
+            if (p != null && p.getJugadores() != null) {
+                this.ultimosJugadoresSala = extraerIds(p.getJugadores());
+            }
             if (!sesionRegistro) {
                 return;
             }
-            PartidaDTO p = dominio.getPartida();
             DificultadDTO dif = p != null ? p.getDificultad() : null;
             String anfitrion = (p != null && p.getAnfitrion() != null) ? p.getAnfitrion().getNombre() : null;
             int max = p != null ? p.getMaxJugadores() : 4;
@@ -231,6 +315,38 @@ public class ClienteRemoto extends FuenteConocimiento
         }
 
         PartidaDTO p = dominio.getPartida();
+        if (tipoEvento == TipoMensaje.INICIAR_PARTIDA) {
+            Long idLocal = getIdJugador();
+            boolean enSala = p != null && contieneJugador(p.getJugadores(), idLocal);
+            boolean esAnfitrion = p != null
+                    && p.getAnfitrion() != null
+                    && Objects.equals(p.getAnfitrion().getId(), idLocal);
+            if (enSala && !esAnfitrion) {
+                enviarDirecto(new SolicitudIngresoDTO(
+                        TipoMensaje.INICIAR_PARTIDA,
+                        "Iniciando selección de cartas",
+                        idLocal,
+                        jugador,
+                        p.getJugadores(),
+                        ip,
+                        puerto
+                ));
+            }
+            return;
+        }
+
+        if (p != null) {
+            notificarSolicitudesAlAnfitrion(p);
+            notificarActualizacionSala(p);
+        }
+
+        if (tipoEvento == TipoMensaje.SOLICITAR_UNIRSE
+                || tipoEvento == TipoMensaje.SALA_ACTUALIZADA
+                || tipoEvento == TipoMensaje.SOLICITUD_RECHAZADA
+                || tipoEvento == TipoMensaje.NO_DISPONIBLE) {
+            return;
+        }
+
         JugadorDTO j = dominio.getJugadorNotificado();
 
         boolean esPrivado = (tipoEvento == TipoMensaje.CARTA_ASIGNADA
@@ -270,6 +386,88 @@ public class ClienteRemoto extends FuenteConocimiento
             case null, default -> new EstadoActualizadoDTO(dominio);
         };
         enviarDirecto(respuesta);
+    }
+
+    private void notificarSolicitudesAlAnfitrion(PartidaDTO partida) {
+        Long idLocal = getIdJugador();
+        if (idLocal == null || partida.getAnfitrion() == null || !idLocal.equals(partida.getAnfitrion().getId())) {
+            return;
+        }
+        List<JugadorDTO> pendientes = partida.getSolicitudesPendientes();
+        Set<Long> idsPendientesActuales = new HashSet<>();
+        if (pendientes != null) {
+            for (JugadorDTO p : pendientes) {
+                if (p != null && p.getId() != null) {
+                    idsPendientesActuales.add(p.getId());
+                }
+            }
+        }
+        solicitudesNotificadas.retainAll(idsPendientesActuales);
+        if (pendientes == null) {
+            return;
+        }
+        for (JugadorDTO pendiente : pendientes) {
+            if (pendiente == null || pendiente.getId() == null) {
+                continue;
+            }
+            if (solicitudesNotificadas.add(pendiente.getId())) {
+                SolicitudIngresoDTO notificacion = new SolicitudIngresoDTO(
+                        TipoMensaje.SOLICITAR_UNIRSE,
+                        "Solicitud de ingreso pendiente",
+                        idLocal,
+                        pendiente,
+                        partida.getJugadores(),
+                        ip,
+                        puerto
+                );
+                enviarDirecto(notificacion);
+            }
+        }
+    }
+
+    private void notificarActualizacionSala(PartidaDTO partida) {
+        if (partida.getJugadores() == null || !contieneJugador(partida.getJugadores(), getIdJugador())) {
+            return;
+        }
+        List<Long> idsActuales = extraerIds(partida.getJugadores());
+        if (!idsActuales.equals(ultimosJugadoresSala)) {
+            ultimosJugadoresSala = idsActuales;
+            SolicitudIngresoDTO actualizacion = new SolicitudIngresoDTO(
+                    TipoMensaje.SALA_ACTUALIZADA,
+                    "Sala de espera actualizada",
+                    getIdJugador(),
+                    jugador,
+                    partida.getJugadores(),
+                    ip,
+                    puerto
+            );
+            enviarDirecto(actualizacion);
+        }
+    }
+
+    private static boolean contieneJugador(List<JugadorDTO> lista, Long idJugador) {
+        if (lista == null || idJugador == null) {
+            return false;
+        }
+        for (JugadorDTO j : lista) {
+            if (j != null && idJugador.equals(j.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<Long> extraerIds(List<JugadorDTO> lista) {
+        if (lista == null || lista.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = new ArrayList<>(lista.size());
+        for (JugadorDTO j : lista) {
+            if (j != null && j.getId() != null) {
+                ids.add(j.getId());
+            }
+        }
+        return ids;
     }
 
     @Override

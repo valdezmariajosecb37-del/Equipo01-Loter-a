@@ -5,8 +5,36 @@
     <file url="file://$PROJECT_DIR$/DominioMock/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/EjercerTurnoMVC/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/EjercerTurnoMVC/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/EnsambladorMVC/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/EnsambladorMVC/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/EnsambladorServidor/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/EnsambladorServidor/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/LoteriaNegocio/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/LoteriaNegocio/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Dominio/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Dominio/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Fuentes/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Fuentes/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_InterceptoraRed/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_InterceptoraRed/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_MVC/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_MVC/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Serializadora/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_Serializadora/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_comun/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_comun/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_control/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Loteria_control/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/MecanismoComunicacion/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/MecanismoComunicacion/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/PruebaMecanismo/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/PruebaMecanismo/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/RegistrarJugadorMVC/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/RegistrarJugadorMVC/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/mvc-salaespera/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/mvc-salaespera/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/mvc-unirsepartida/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/mvc-unirsepartida/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
   </component>

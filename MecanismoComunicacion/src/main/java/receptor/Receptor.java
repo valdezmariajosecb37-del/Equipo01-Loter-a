@@ -5,35 +5,48 @@
 package receptor;
 
 import cola.ColaMensajes;
+import cola.IObserverCola;
+import cola.PaqueteRed;
 import java.io.IOException;
 
 /**
+ * Componente receptor TCP asíncrono que entrega los bytes recibidos a {@link IReceptorExterno}.
  *
  * @author maria
  */
-public class Receptor {
-    
-    private ColaMensajes cola;
-    private ServidorTCP servidor;
+public class Receptor implements IObserverCola {
+
+    private final ColaMensajes cola;
+    private final ServidorTCP servidor;
     private Thread hiloServidor;
-    private IReceptorExterno receptor;
-    
-    public Receptor(int puerto, IReceptorExterno receptor){
+    private final IReceptorExterno receptor;
+
+    public Receptor(int puerto, IReceptorExterno receptor) {
         this.receptor = receptor;
         cola = new ColaMensajes();
         servidor = new ServidorTCP(puerto, cola);
-        cola.suscribir(paquete -> receptor.update(paquete.getDatos()));
+        cola.suscribir(this);
     }
-    
+
     public void iniciar() throws IOException {
         servidor.abrir();
         hiloServidor = new Thread(servidor, "servidor-tcp");
         hiloServidor.start();
     }
-    
-    public void detener(){
+
+    public void detener() {
         servidor.cerrar();
         cola.cerrar();
     }
-    
+
+    public int getPuertoLocal() {
+        return servidor.getPuertoLocal();
+    }
+
+    @Override
+    public void update(PaqueteRed paquete) {
+        if (receptor != null && paquete != null) {
+            receptor.update(paquete.getDatos());
+        }
+    }
 }

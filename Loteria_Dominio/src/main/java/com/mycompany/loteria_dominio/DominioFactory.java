@@ -19,6 +19,24 @@ public class DominioFactory {
     }
 
     /**
+     * Crea una instancia del Blackboard disponible con cupo máximo configurado (flujo CU 2).
+     */
+    public static IDominio crear(int maxJugadores) {
+        return new FachadaPartida(new Partida(maxJugadores));
+    }
+
+    /**
+     * Crea una instancia del Blackboard disponible con un anfitrión inicial y cupo máximo (flujo CU 2).
+     */
+    public static IDominio crear(JugadorDTO anfitrion, int maxJugadores) {
+        Partida partida = new Partida(maxJugadores);
+        if (anfitrion != null) {
+            partida.registrarJugador(anfitrion);
+        }
+        return new FachadaPartida(partida);
+    }
+
+    /**
      * Crea una instancia del Blackboard envuelta alrededor de una partida existente.
      */
     static IDominio crear(Partida partida) {

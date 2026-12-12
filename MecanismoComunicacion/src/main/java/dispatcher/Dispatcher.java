@@ -8,21 +8,39 @@ import cola.ColaMensajes;
 import cola.PaqueteRed;
 
 /**
+ * Despachador asíncrono de paquetes hacia la red mediante {@link ColaMensajes}.
  *
  * @author maria
  */
 class Dispatcher implements IDispatcher {
 
-    private ColaMensajes cola;
-    
-    public Dispatcher(ColaMensajes cola){
+    private final ColaMensajes cola;
+    private final String hostPorDefecto;
+    private final int puertoPorDefecto;
+
+    public Dispatcher(ColaMensajes cola) {
         this.cola = cola;
+        this.hostPorDefecto = null;
+        this.puertoPorDefecto = -1;
     }
-    
-    // en el diagrama están el ip y el puerto pero el cliente ya tiene esa info 
-    // así q como q está demás
+
+    public Dispatcher(String host, int puerto) {
+        this.cola = new ColaMensajes();
+        this.cola.suscribir(new ClienteTCP());
+        this.hostPorDefecto = host;
+        this.puertoPorDefecto = puerto;
+    }
+
     @Override
-    public void enviar(byte[] info, String ip, int puerto){
+    public void enviar(byte[] info, String ip, int puerto) {
         cola.agregar(new PaqueteRed(info, ip, puerto));
+    }
+
+    @Override
+    public void enviar(byte[] info) {
+        if (hostPorDefecto == null || hostPorDefecto.isBlank() || puertoPorDefecto <= 0) {
+            throw new IllegalStateException("Este Dispatcher requiere especificar ip y puerto destino.");
+        }
+        enviar(info, hostPorDefecto, puertoPorDefecto);
     }
 }

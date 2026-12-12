@@ -1,14 +1,18 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package dispatcher;
 
 /**
+ * Contrato para el envío de mensajes de red hacia destinos específicos o configurados.
  *
  * @author maria
  */
 public interface IDispatcher {
-    
-    public void enviar(byte[] info, String ip, int puerto);
+
+    void enviar(byte[] info, String ip, int puerto);
+
+    /**
+     * Sobrecarga compatible con clientes de destino único configurados vía {@code DispatcherFactory.crear(host, puerto)}.
+     */
+    default void enviar(byte[] info) {
+        throw new IllegalStateException("Este Dispatcher requiere especificar ip y puerto destino.");
+    }
 }

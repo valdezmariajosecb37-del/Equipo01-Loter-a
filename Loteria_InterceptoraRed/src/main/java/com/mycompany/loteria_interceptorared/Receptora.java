@@ -1,16 +1,16 @@
 package com.mycompany.loteria_interceptorared;
 
+import com.mycompany.loteria_comun.enums.TipoMensaje;
 import dtos.IMensajeRed;
-import dtos.JugadorDTO;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import receptor.IReceptorExterno;
 import serializadora.IDeserializadoraParcial;
 
 /**
- * Interceptor de mensajes entrantes desde la red que enruta cada paquete hacia
- * el {@link IFuenteEntregable} correspondiente por {@code idJugador} o {@code idCliente},
- * o delega la vinculación inicial de un cliente nuevo.
+ * Interceptor de mensajes entrantes desde la red que enruta solicitudes de
+ * ingreso (CU 2) hacia {@code ingresadora}, clientes existentes por {@code idJugador}
+ * o {@code idCliente}, y delega vinculación inicial (CU 1) hacia {@code gestorIngreso}.
  *
  * @author maria
  */
@@ -18,37 +18,75 @@ public class Receptora implements IReceptorExterno {
 
     private final List<IFuenteEntregable> clientes;
     private final IDeserializadoraParcial deserializadora;
-    private IFuenteIngreso gestorIngreso;
+    private volatile IFuenteIngreso gestorIngreso;
+    private volatile IFuenteEntregable ingresadora;
 
     public Receptora(IDeserializadoraParcial deserializadora) {
-        this(deserializadora, null);
+        this.deserializadora = deserializadora;
+        this.clientes = new CopyOnWriteArrayList<>();
     }
 
     public Receptora(IDeserializadoraParcial deserializadora, IFuenteIngreso gestorIngreso) {
-        this.deserializadora = deserializadora;
+        this(deserializadora);
         this.gestorIngreso = gestorIngreso;
-        this.clientes = new CopyOnWriteArrayList<>();
+    }
+
+    public Receptora(IDeserializadoraParcial deserializadora, IFuenteEntregable ingresadora) {
+        this(deserializadora);
+        this.ingresadora = ingresadora;
     }
 
     public void setGestorIngreso(IFuenteIngreso gestorIngreso) {
         this.gestorIngreso = gestorIngreso;
     }
 
+    public void setIngresadora(IFuenteEntregable ingresadora) {
+        this.ingresadora = ingresadora;
+    }
+
+    public IFuenteEntregable getIngresadora() {
+        return ingresadora;
+    }
+
     @Override
     public void update(byte[] mensaje) {
-        IMensajeRed cabecera = deserializadora.extraerMensajeParcial(mensaje);
-        String idCliente = cabecera != null ? cabecera.getIdCliente() : null;
+        if (mensaje == null || mensaje.length == 0 || deserializadora == null) {
+            return;
+        }
+        TipoMensaje tipo;
+        try {
+            tipo = deserializadora.extraerTipo(mensaje);
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (tipo == TipoMensaje.SOLICITAR_UNIRSE) {
+            IFuenteEntregable destinoIngreso = this.ingresadora;
+            if (destinoIngreso != null) {
+                destinoIngreso.notificarLlegada(mensaje);
+            }
+            return;
+        }
 
-        JugadorDTO j = deserializadora.extraerJugadorOpcional(mensaje);
-        if (j != null && j.getId() != null) {
+        Long idJugador = null;
+        try {
+            idJugador = deserializadora.extraerJugador(mensaje);
+        } catch (RuntimeException ignored) {
+        }
+        if (idJugador != null) {
             for (IFuenteEntregable f : clientes) {
-                if (j.getId().equals(f.getIdJugador())) {
+                if (idJugador.equals(f.getIdJugador())) {
                     f.notificarLlegada(mensaje);
                     return;
                 }
             }
         }
 
+        IMensajeRed cabecera = null;
+        try {
+            cabecera = deserializadora.extraerMensajeParcial(mensaje);
+        } catch (RuntimeException ignored) {
+        }
+        String idCliente = cabecera != null ? cabecera.getIdCliente() : null;
         if (idCliente != null && !idCliente.isBlank()) {
             for (IFuenteEntregable f : clientes) {
                 if (idCliente.equals(f.getIdCliente())) {
@@ -58,12 +96,13 @@ public class Receptora implements IReceptorExterno {
             }
         }
 
-        if (gestorIngreso != null) {
-            gestorIngreso.notificarIngreso(mensaje);
+        IFuenteIngreso destinoNuevo = this.gestorIngreso;
+        if (destinoNuevo != null) {
+            destinoNuevo.notificarIngreso(mensaje);
         }
     }
 
-    public void agregarFuente(IFuenteEntregable f) {
+    public synchronized void agregarFuente(IFuenteEntregable f) {
         if (f == null) {
             return;
         }

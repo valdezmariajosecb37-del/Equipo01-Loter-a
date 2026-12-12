@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -26,7 +27,7 @@ class Partida {
     private final List<Jugador> jugadoresRegistrados = new ArrayList<>();
     private final List<Jugador> solicitudesPendientes = new ArrayList<>();
     private final List<Accion> acciones = new ArrayList<>();
-    private final List<IObserverDominio> suscriptores = new ArrayList<>();
+    private final List<IObserverDominio> suscriptores = new CopyOnWriteArrayList<>();
     private final AtomicLong generadorIdJugador = new AtomicLong(1L);
 
     private Jugador anfitrion;
@@ -37,6 +38,7 @@ class Partida {
     private final Mazo mazo;
     private final MazoTirado tirado;
     private boolean terminada;
+    private boolean iniciada;
     private EstadoPartida estado = EstadoPartida.SIN_CONFIGURAR;
     private String ultimoError = "";
     private String ultimoCodigoError;
@@ -50,6 +52,13 @@ class Partida {
         this.cartas = new CatalogoCartas(tarjetas);
         this.tirado = new MazoTirado();
         this.acciones.addAll(CatalogoLoteria.accionesPorDefecto());
+        actualizarDominioDTO();
+    }
+
+    public Partida(int maxJugadores) {
+        this();
+        this.maxJugadores = maxJugadores > 0 ? maxJugadores : 4;
+        this.estado = EstadoPartida.DISPONIBLE;
         actualizarDominioDTO();
     }
 
@@ -78,6 +87,16 @@ class Partida {
     }
 
     /**
+     * Indica si la partida aún acepta solicitudes de ingreso (CU 2).
+     */
+    public synchronized boolean validarPartidaDisponible() {
+        return !iniciada
+                && !terminada
+                && (estado == EstadoPartida.DISPONIBLE || estado == EstadoPartida.SELECCIONANDO_CARTAS)
+                && jugadores.size() < maxJugadores;
+    }
+
+    /**
      * Registra el perfil de un jugador sin asignarle carta ni notificar globalmente.
      */
     synchronized Jugador registrarJugador(String nombre, String imagen) {
@@ -86,7 +105,7 @@ class Partida {
             actualizarDominioDTO();
             return null;
         }
-        long id = generadorIdJugador.getAndIncrement();
+        long id = siguienteIdUnico();
         String nombreLimpio = nombre.trim();
         String imagenEfectiva = (imagen != null && !imagen.isBlank())
                 ? imagen.trim()
@@ -148,6 +167,10 @@ class Partida {
         this.acciones.clear();
         this.acciones.addAll(nuevasAcciones);
         this.estado = EstadoPartida.DISPONIBLE;
+        if (this.anfitrion != null && getJugador(this.anfitrion.getId()) == null) {
+            this.anfitrion.activarJugador();
+            this.jugadores.add(this.anfitrion);
+        }
         this.ultimoError = "";
         this.ultimoCodigoError = null;
         this.idJugadorError = null;
@@ -172,7 +195,7 @@ class Partida {
         if (dto == null) {
             return;
         }
-        long id = dto.getId() != null ? dto.getId() : generadorIdJugador.getAndIncrement();
+        long id = dto.getId() != null ? dto.getId() : siguienteIdUnico();
         generadorIdJugador.updateAndGet(actual -> Math.max(actual, id + 1));
         String nombre = dto.getNombre() != null && !dto.getNombre().isBlank()
                 ? dto.getNombre()
@@ -195,7 +218,15 @@ class Partida {
 
     public synchronized void agregarJugador(Jugador j) {
         if (j != null) {
-            jugadores.add(j);
+            if (getJugador(j.getId()) == null) {
+                jugadores.add(j);
+            }
+            if (buscarEnRegistrados(j.getId()) == null) {
+                jugadoresRegistrados.add(j);
+            }
+            if (this.anfitrion == null) {
+                this.anfitrion = j;
+            }
             if (this.estado == EstadoPartida.SIN_CONFIGURAR) {
                 this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
             }
@@ -210,9 +241,13 @@ class Partida {
             return;
         }
         long id = dto.getId() != null ? dto.getId() : (long) (jugadores.size() + 1);
+        generadorIdJugador.updateAndGet(actual -> Math.max(actual, id + 1));
         Jugador existente = getJugador(id);
         if (existente != null) {
             existente.setActivo(true);
+            if (this.anfitrion == null) {
+                this.anfitrion = existente;
+            }
             actualizarDominioDTO();
             this.dominio.setTipoEvento(TipoMensaje.JUGADOR_REGISTRADO);
             notificarATodos();
@@ -224,6 +259,12 @@ class Partida {
         String imagen = dto.getImagen() != null ? dto.getImagen() : "avatar_" + id;
         Jugador nuevo = new Jugador(id, nombre, imagen);
         jugadores.add(nuevo);
+        if (buscarEnRegistrados(id) == null) {
+            jugadoresRegistrados.add(nuevo);
+        }
+        if (this.anfitrion == null) {
+            this.anfitrion = nuevo;
+        }
         if (this.estado == EstadoPartida.SIN_CONFIGURAR) {
             this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
         }
@@ -235,55 +276,214 @@ class Partida {
         notificarATodos();
     }
 
-    public List<Jugador> getJugadores() {
+    /**
+     * Registra una solicitud de ingreso pendiente para evaluación del anfitrión (CU 2).
+     */
+    public synchronized void registrarSolicitud(Jugador j) {
+        if (j != null) {
+            j.setActivo(false);
+            solicitudesPendientes.add(j);
+        }
+    }
+
+    public synchronized void solicitarUnirse(JugadorDTO dto) {
+        if (dto == null) {
+            return;
+        }
+        long id = dto.getId() != null ? dto.getId() : siguienteIdUnico();
+        generadorIdJugador.updateAndGet(actual -> Math.max(actual, id + 1));
+        dto.setId(id);
+
+        Jugador perfilRegistrado = buscarEnRegistrados(id);
+        String nombre = (dto.getNombre() != null && !dto.getNombre().isBlank())
+                ? dto.getNombre().trim()
+                : (perfilRegistrado != null ? perfilRegistrado.getNombre() : "Jugador " + id);
+        String imagen = (dto.getImagen() != null && !dto.getImagen().isBlank())
+                ? dto.getImagen().trim()
+                : (perfilRegistrado != null ? perfilRegistrado.getImagen() : "avatar_" + id);
+
+        Jugador solicitante = new Jugador(id, nombre, imagen, null, false);
+        solicitarUnirse(solicitante);
+    }
+
+    public synchronized void solicitarUnirse(Jugador j) {
+        if (j == null) {
+            return;
+        }
+        boolean disponible = validarPartidaDisponible()
+                && getJugador(j.getId()) == null
+                && buscarSolicitudPendiente(j.getId()) == null;
+        if (disponible) {
+            registrarSolicitud(j);
+            ultimoError = "";
+            ultimoCodigoError = null;
+            idJugadorError = null;
+        }
+        actualizarDominioDTO();
+        this.dominio.setTipoEvento(TipoMensaje.SOLICITAR_UNIRSE);
+        notificarATodos();
+    }
+
+    public synchronized void aprobarIngreso(Long idJugador) {
+        Jugador solicitante = buscarSolicitudPendiente(idJugador);
+        if (solicitante == null) {
+            return;
+        }
+        if (!validarPartidaDisponible()) {
+            eliminarSolicitud(idJugador);
+            actualizarDominioDTO();
+            this.dominio.setTipoEvento(TipoMensaje.NO_DISPONIBLE);
+            notificarATodos();
+            return;
+        }
+        solicitante.activarJugador();
+        eliminarSolicitud(idJugador);
+        if (getJugador(solicitante.getId()) == null) {
+            jugadores.add(solicitante);
+        }
+        if (buscarEnRegistrados(solicitante.getId()) == null) {
+            jugadoresRegistrados.add(solicitante);
+        }
+        ultimoError = "";
+        ultimoCodigoError = null;
+        idJugadorError = null;
+        actualizarDominioDTO();
+        this.dominio.setTipoEvento(TipoMensaje.SALA_ACTUALIZADA);
+        notificarATodos();
+    }
+
+    public synchronized void rechazarIngreso(Long idJugador) {
+        if (buscarSolicitudPendiente(idJugador) == null) {
+            return;
+        }
+        eliminarSolicitud(idJugador);
+        actualizarDominioDTO();
+        this.dominio.setTipoEvento(TipoMensaje.SOLICITUD_RECHAZADA);
+        notificarATodos();
+    }
+
+    public synchronized void iniciarPartida() {
+        this.iniciada = true;
+        if (!this.terminada && this.estado != EstadoPartida.EN_CURSO) {
+            this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
+        }
+        actualizarDominioDTO();
+    }
+
+    public synchronized void iniciarSeleccionCartas() {
+        iniciarPartida();
+        this.dominio.setTipoEvento(TipoMensaje.INICIAR_PARTIDA);
+        notificarATodos();
+    }
+
+    public synchronized boolean isIniciada() {
+        return iniciada;
+    }
+
+    public synchronized void setIniciada(boolean iniciada) {
+        this.iniciada = iniciada;
+    }
+
+    private void eliminarSolicitud(Long idJugador) {
+        if (idJugador != null) {
+            solicitudesPendientes.removeIf(j -> j.getId() == idJugador);
+        }
+    }
+
+    private Jugador buscarSolicitudPendiente(Long idJugador) {
+        if (idJugador == null) {
+            return null;
+        }
+        for (Jugador j : solicitudesPendientes) {
+            if (j.getId() == idJugador) {
+                return j;
+            }
+        }
+        return null;
+    }
+
+    private Jugador buscarEnRegistrados(Long idJugador) {
+        if (idJugador == null) {
+            return null;
+        }
+        for (Jugador j : jugadoresRegistrados) {
+            if (j.getId() == idJugador) {
+                return j;
+            }
+        }
+        return null;
+    }
+
+    private long siguienteIdUnico() {
+        long candidato;
+        do {
+            candidato = generadorIdJugador.getAndIncrement();
+        } while (getJugador(candidato) != null
+                || buscarSolicitudPendiente(candidato) != null
+                || buscarEnRegistrados(candidato) != null);
+        return candidato;
+    }
+
+    public synchronized List<Jugador> getJugadores() {
         return jugadores;
     }
 
-    public List<Jugador> getJugadoresRegistrados() {
+    public synchronized List<Jugador> getJugadoresRegistrados() {
         return Collections.unmodifiableList(jugadoresRegistrados);
     }
 
-    public List<Jugador> getSolicitudesPendientes() {
+    public synchronized List<Jugador> getSolicitudesPendientes() {
         return Collections.unmodifiableList(solicitudesPendientes);
     }
 
-    public Jugador getAnfitrion() {
+    public synchronized Jugador getAnfitrion() {
         return anfitrion;
     }
 
-    public Dificultad getDificultad() {
+    public synchronized void setAnfitrion(Jugador anfitrion) {
+        this.anfitrion = anfitrion;
+        actualizarDominioDTO();
+    }
+
+    public synchronized Dificultad getDificultad() {
         return dificultad;
     }
 
-    public int getMaxJugadores() {
+    public synchronized int getMaxJugadores() {
         return maxJugadores;
     }
 
-    public List<Accion> getAcciones() {
+    public synchronized void setMaxJugadores(int maxJugadores) {
+        if (maxJugadores > 0) {
+            this.maxJugadores = maxJugadores;
+        }
+    }
+
+    public synchronized List<Accion> getAcciones() {
         return acciones;
     }
 
-    public Jugador getGanador() {
+    public synchronized Jugador getGanador() {
         return ganador;
     }
 
-    public boolean isTerminada() {
+    public synchronized boolean isTerminada() {
         return terminada;
     }
 
-    public EstadoPartida getEstado() {
+    public synchronized EstadoPartida getEstado() {
         return estado;
     }
 
-    public DominioDTO obtenerEstadoActual() {
+    public synchronized DominioDTO obtenerEstadoActual() {
         return dominio;
     }
 
-    public Tarjeta getUltimaTarjeta() {
+    public synchronized Tarjeta getUltimaTarjeta() {
         return tirado.getUltimaTarjeta();
     }
 
-    public synchronized void suscribir(IObserverDominio s) {
+    public void suscribir(IObserverDominio s) {
         if (s != null && !suscriptores.contains(s)) {
             suscriptores.add(s);
         }
@@ -299,6 +499,7 @@ class Partida {
             terminarPartida();
             return null;
         }
+        this.iniciada = true;
         Tarjeta t = mazo.getTarjetaRandom();
         mazo.removeTarjeta(t);
         tirado.addTarjetaMazo(t);
@@ -331,7 +532,7 @@ class Partida {
         notificar();
     }
 
-    public Jugador getJugador(Long id) {
+    public synchronized Jugador getJugador(Long id) {
         if (id == null) {
             return null;
         }
@@ -480,6 +681,7 @@ class Partida {
             }
         }
         if (todasListas) {
+            this.iniciada = true;
             estado = EstadoPartida.EN_CURSO;
             mazo.barajar();
         } else {

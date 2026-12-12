@@ -11,6 +11,11 @@
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>Loteria_comun</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>Loteria_Dominio</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -29,7 +34,22 @@
             <artifactId>Loteria_InterceptoraRed</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+        </plugins>
+    </build>
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <exec.mainClass>com.mycompany.loteria_fuentes.Loteria_Fuentes</exec.mainClass>

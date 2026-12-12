@@ -54,6 +54,8 @@ public class ModeloTablero implements IModeloTablero, IReceptorExterno {
     private String nombreGanador = "";
     private String ip;
     private int puerto;
+    private String ipLocal;
+    private int puertoLocal;
     private TipoMensaje tipo;
     // Mandarlo a negocio
     public static final int DURACION_TARJETA_SEGUNDOS = 10;
@@ -81,6 +83,19 @@ public class ModeloTablero implements IModeloTablero, IReceptorExterno {
         this.puerto = puerto;
     }
 
+    public void setDireccionLocal(String ipLocal, int puertoLocal) {
+        this.ipLocal = ipLocal;
+        this.puertoLocal = puertoLocal;
+    }
+
+    public String getIpLocal() {
+        return ipLocal;
+    }
+
+    public int getPuertoLocal() {
+        return puertoLocal;
+    }
+
     public void setSerializadora(ISerializadora s){
         this.serializadora = s;
     }
@@ -91,7 +106,9 @@ public class ModeloTablero implements IModeloTablero, IReceptorExterno {
     }
 
     public void marcarCasilla(CasillaDTO casilla) {
-        dispatcher.enviar(serializadora.serializar(new MarcarCasillaDTO(casilla, jugador, "Marcar casilla")), ip, puerto);
+        MarcarCasillaDTO dto = new MarcarCasillaDTO(casilla, jugador, "Marcar casilla");
+        aplicarOrigenCliente(dto);
+        dispatcher.enviar(serializadora.serializar(dto), ip, puerto);
         notificarSubs();
     }
 
@@ -106,8 +123,16 @@ public class ModeloTablero implements IModeloTablero, IReceptorExterno {
             notificarSubs();
             return;
         }
-        dispatcher.enviar(serializadora.serializar(new ReclamarAccionDTO(accion.getNombre(), jugador, "Reclamar la acción.")), ip, puerto);
+        ReclamarAccionDTO dto = new ReclamarAccionDTO(accion.getNombre(), jugador, "Reclamar la acción.");
+        aplicarOrigenCliente(dto);
+        dispatcher.enviar(serializadora.serializar(dto), ip, puerto);
         notificarSubs();
+    }
+
+    private void aplicarOrigenCliente(MensajeDTO dto) {
+        if (dto != null && ipLocal != null && !ipLocal.isBlank() && puertoLocal > 0) {
+            dto.setIdCliente(ipLocal + ":" + puertoLocal);
+        }
     }
 
     private AccionDTO encontrarAccion(NombreAccion nombre) {

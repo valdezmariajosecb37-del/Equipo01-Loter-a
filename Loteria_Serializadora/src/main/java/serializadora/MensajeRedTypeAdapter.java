@@ -28,6 +28,7 @@ import dtos.PartidaTerminadaDTO;
 import dtos.ReclamarAccionDTO;
 import dtos.RegistrarJugadorDTO;
 import dtos.SeleccionarCartaDTO;
+import dtos.SolicitudIngresoDTO;
 import dtos.TarjetaCantadaDTO;
 import dtos.TarjetaTiradaDTO;
 import java.io.IOException;
@@ -66,6 +67,13 @@ public class MensajeRedTypeAdapter extends TypeAdapter<MensajeDTO> {
             Map.entry("PARTIDA_TERMINADA", PartidaTerminadaDTO.class),
             Map.entry("ESTADO", EstadoActualizadoDTO.class),
             Map.entry("ERROR", MensajeDTO.class),
+            Map.entry("SOLICITAR_UNIRSE", SolicitudIngresoDTO.class),
+            Map.entry("APROBAR_INGRESO", SolicitudIngresoDTO.class),
+            Map.entry("RECHAZAR_INGRESO", SolicitudIngresoDTO.class),
+            Map.entry("NO_DISPONIBLE", SolicitudIngresoDTO.class),
+            Map.entry("SOLICITUD_RECHAZADA", SolicitudIngresoDTO.class),
+            Map.entry("SALA_ACTUALIZADA", SolicitudIngresoDTO.class),
+            Map.entry("INICIAR_PARTIDA", SolicitudIngresoDTO.class),
             // Por nombre simple de clase (tipoEvento)
             Map.entry(ObtenerAvataresDTO.class.getSimpleName(), ObtenerAvataresDTO.class),
             Map.entry(AvataresDisponiblesDTO.class.getSimpleName(), AvataresDisponiblesDTO.class),
@@ -87,6 +95,7 @@ public class MensajeRedTypeAdapter extends TypeAdapter<MensajeDTO> {
             Map.entry(PartidaArrancadaDTO.class.getSimpleName(), PartidaArrancadaDTO.class),
             Map.entry(PartidaTerminadaDTO.class.getSimpleName(), PartidaTerminadaDTO.class),
             Map.entry(EstadoActualizadoDTO.class.getSimpleName(), EstadoActualizadoDTO.class),
+            Map.entry(SolicitudIngresoDTO.class.getSimpleName(), SolicitudIngresoDTO.class),
             Map.entry(MensajeDTO.class.getSimpleName(), MensajeDTO.class)
     );
 
